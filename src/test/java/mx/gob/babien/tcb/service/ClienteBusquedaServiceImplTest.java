@@ -50,7 +50,7 @@ class ClienteBusquedaServiceImplTest {
     }
 
     @Test
-    void shouldUseAccionCAndPaginationWhenIdCteHasValue() {
+    void shouldUseAccionCAndEmptyPaginationWhenIdCteHasValue() {
         ClienteBusquedaRequestDto request = new ClienteBusquedaRequestDto();
         request.setCurp("PASG800809HDFZNB05");
         request.setNombre("Gabriel");
@@ -63,7 +63,7 @@ class ClienteBusquedaServiceImplTest {
         verify(clienteBusquedaRepository).buscarCliente(requestCaptor.capture());
         ClienteBusquedaRequestDto outboundRequest = requestCaptor.getValue();
         assertThat(outboundRequest.getAccion()).isEqualTo("C");
-        assertThat(outboundRequest.getIndPaginacion()).isEqualTo("N");
+        assertThat(outboundRequest.getIndPaginacion()).isEmpty();
     }
 
     @Test
@@ -134,4 +134,3 @@ class ClienteBusquedaServiceImplTest {
         assertThat(response.getClientes()).isEmpty();
     }
 }
-

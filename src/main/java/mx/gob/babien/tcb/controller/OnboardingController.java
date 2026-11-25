@@ -2,6 +2,8 @@ package mx.gob.babien.tcb.controller;
 
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -22,6 +24,7 @@ import mx.gob.babien.tcb.dto.request.CodigoPostalRequestDto;
 import mx.gob.babien.tcb.dto.response.AltaClienteResponseDto;
 import mx.gob.babien.tcb.dto.response.CatalogoGeneralResponseDto;
 import mx.gob.babien.tcb.dto.response.ClienteBusquedaResponseDto;
+import mx.gob.babien.tcb.dto.response.ClienteEncontradoDto;
 import mx.gob.babien.tcb.dto.response.CodigoPostalResponseDto;
 import mx.gob.babien.tcb.dto.response.CurpDatosResponseDto;
 import org.slf4j.Logger;
@@ -48,7 +51,19 @@ public class OnboardingController {
     private static final int FIRST_STEP = 1;
     private static final int DOCUMENTS_STEP = 3;
     private static final int CONFIRMATION_STEP = 4;
+    private static final int ACCOUNT_ACTIVATION_STEP = 5;
     private static final String DEFAULT_DOM_REG_OCUPACION = "1";
+    private static final String DEFAULT_ACCOUNT_TYPE = "CUENTA AHORRO TRADICIONAL";
+    private static final DateTimeFormatter ACCOUNT_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+    private static final Set<String> ALLOWED_ACCOUNT_TYPES = Set.of(
+            "CUENTA FÁCIL BIENESTAR",
+            "CUENTA AHORRO TRADICIONAL",
+            "CUENTA AHORRO INFONAVIT",
+            "DEBICUENTA CON INTERESES",
+            "CUENTA OPERATIVA AHORRO INFANTIL",
+            "NOMINA BASICA BIENESTAR",
+            "DEBICUENTA BASICA"
+    );
     private static final String BLANK_VALUE = " ";
     // Generic message to avoid leaking integration/backend details to end users.
     private static final String GENERIC_INTEGRATION_ERROR = "No fue posible completar la operación en este momento.";
@@ -101,12 +116,98 @@ public class OnboardingController {
         addOnboardingModelAttributes(step, model);
         addCurpModelAttributes(curp, model);
         model.addAttribute("cliente", buildClienteForOnboarding());
+        addAccountActivationModel(model, DEFAULT_ACCOUNT_TYPE, "", "", "", getTodayDate(), "", false);
         return VIEW_ONBOARDING;
     }
 
     @GetMapping(ONBOARDING_BASE_PATH + "/documentos")
     public String documentos() {
         return REDIRECT_DOCUMENTS_STEP;
+    }
+
+    @PostMapping(ONBOARDING_BASE_PATH + "/5/buscar")
+    public String buscarClienteOnboardingStepFive(
+            @RequestParam(name = "idCte", required = false) String idCte,
+            @RequestParam(name = "tipo", defaultValue = DEFAULT_ACCOUNT_TYPE) String tipo,
+            Model model
+    ) {
+        addOnboardingModelAttributes(ACCOUNT_ACTIVATION_STEP, model);
+        addCurpModelAttributes(null, model);
+        model.addAttribute("cliente", buildClienteForOnboarding());
+
+        String resolvedTipoCuenta = resolveAllowedAccountType(tipo);
+        String normalizedIdCte = normalizeLookupValue(idCte);
+        String todayDate = getTodayDate();
+
+        if (normalizedIdCte.isBlank()) {
+            addAccountActivationModel(
+                    model,
+                    resolvedTipoCuenta,
+                    "",
+                    "",
+                    "",
+                    todayDate,
+                    "Captura la Id. Interna para buscar al cliente.",
+                    true
+            );
+            return VIEW_ONBOARDING;
+        }
+
+        try {
+            ClienteBusquedaResponseDto response = clienteBusquedaService.buscarCliente(buildBuscarClienteRequest(normalizedIdCte));
+            List<ClienteEncontradoDto> clientes = response == null || response.getClientes() == null
+                    ? List.of()
+                    : response.getClientes();
+            if (clientes.isEmpty()) {
+                addAccountActivationModel(
+                        model,
+                        resolvedTipoCuenta,
+                        normalizedIdCte,
+                        "",
+                        "",
+                        todayDate,
+                        "No se encontraron datos para la Id. Interna capturada.",
+                        true
+                );
+                return VIEW_ONBOARDING;
+            }
+            ClienteEncontradoDto cliente = clientes.get(0);
+            addAccountActivationModel(
+                    model,
+                    resolvedTipoCuenta,
+                    normalizedIdCte,
+                    buildTitular(cliente),
+                    normalizeLookupValue(cliente.getCurp()),
+                    resolveFecha(cliente, todayDate),
+                    "Datos del cliente cargados.",
+                    false
+            );
+        } catch (BadRequestException exception) {
+            String resolvedMessage = normalizeLookupValue(exception.getMessage());
+            addAccountActivationModel(
+                    model,
+                    resolvedTipoCuenta,
+                    normalizedIdCte,
+                    "",
+                    "",
+                    todayDate,
+                    resolvedMessage.isBlank() ? "No fue posible consultar el cliente." : resolvedMessage,
+                    true
+            );
+        } catch (ServiceIntegrationException exception) {
+            addAccountActivationModel(
+                    model,
+                    resolvedTipoCuenta,
+                    normalizedIdCte,
+                    "",
+                    "",
+                    todayDate,
+                    "No fue posible consultar el cliente.",
+                    true
+            );
+        }
+
+        return VIEW_ONBOARDING;
     }
 
     @ResponseBody
@@ -363,6 +464,73 @@ public class OnboardingController {
         model.addAttribute("fechaNacimientoCurp", curpData.fechaNacimiento());
         model.addAttribute("entidadFederativaCurp", curpData.entidadFederativa());
         model.addAttribute("paisCurp", curpData.pais());
+    }
+
+    private String resolveAllowedAccountType(String rawType) {
+        if (rawType == null || rawType.isBlank()) {
+            return DEFAULT_ACCOUNT_TYPE;
+        }
+        String normalizedType = rawType.trim();
+        return ALLOWED_ACCOUNT_TYPES.contains(normalizedType) ? normalizedType : DEFAULT_ACCOUNT_TYPE;
+    }
+
+    private String getTodayDate() {
+        return LocalDate.now().format(ACCOUNT_DATE_FORMATTER);
+    }
+
+    private void addAccountActivationModel(
+            Model model,
+            String tipoCuenta,
+            String idInterna,
+            String titular,
+            String curp,
+            String fecha,
+            String message,
+            boolean hasError
+    ) {
+        model.addAttribute("tipoCuenta", tipoCuenta);
+        model.addAttribute("accountIdInterna", idInterna);
+        model.addAttribute("accountTitular", titular);
+        model.addAttribute("accountCurp", curp);
+        model.addAttribute("accountFecha", fecha);
+        model.addAttribute("accountClientLookupMessage", message);
+        model.addAttribute("accountLookupError", hasError);
+    }
+
+    private ClienteBusquedaRequestDto buildBuscarClienteRequest(String idCte) {
+        ClienteBusquedaRequestDto request = new ClienteBusquedaRequestDto();
+        request.setAccion("C");
+        request.setCurp("");
+        request.setNombre("");
+        request.setApat("");
+        request.setAmat("");
+        request.setGenero("");
+        request.setIndPaginacion("");
+        request.setIdCte(idCte);
+        return request;
+    }
+
+    private String buildTitular(ClienteEncontradoDto cliente) {
+        if (cliente == null) {
+            return "";
+        }
+        return List.of(
+                normalizeLookupValue(cliente.getNombre()),
+                normalizeLookupValue(cliente.getApePat()),
+                normalizeLookupValue(cliente.getApeMat())
+        ).stream().filter(value -> !value.isBlank()).reduce((left, right) -> left + " " + right).orElse("");
+    }
+
+    private String resolveFecha(ClienteEncontradoDto cliente, String fallbackDate) {
+        if (cliente == null) {
+            return fallbackDate;
+        }
+        String fechaAlta = normalizeLookupValue(cliente.getFechaAlta());
+        return fechaAlta.isBlank() ? fallbackDate : fechaAlta;
+    }
+
+    private String normalizeLookupValue(String value) {
+        return value == null ? "" : value.trim();
     }
 
     private static String defaultMessage(String message) {

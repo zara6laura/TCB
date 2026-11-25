@@ -102,6 +102,84 @@ class OnboardingControllerTest {
     }
 
     @Test
+    void shouldLookupClientInAperturaCuentaDetalleUsingPostBack() throws Exception {
+        ClienteEncontradoDto cliente = new ClienteEncontradoDto();
+        cliente.setNombre("JOSEFINA");
+        cliente.setApePat("HERNANDEZ");
+        cliente.setApeMat("");
+        cliente.setCurp("HEXJ420317MVZRXS00");
+        cliente.setFechaAlta("2011-04-22");
+        ClienteBusquedaResponseDto response = new ClienteBusquedaResponseDto();
+        response.setEstatus(0);
+        response.setClientes(List.of(cliente));
+        given(clienteBusquedaService.buscarCliente(any())).willReturn(response);
+
+        mockMvc.perform(post("/onboarding/apertura-cuenta/detalle/buscar")
+                        .param("idCte", "0010201925")
+                        .param("tipo", "CUENTA FÁCIL BIENESTAR"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("apertura-cuenta-detalle"))
+                .andExpect(model().attribute("tipoCuenta", "CUENTA FÁCIL BIENESTAR"))
+                .andExpect(model().attribute("accountIdInterna", "0010201925"))
+                .andExpect(model().attribute("accountTitular", "JOSEFINA HERNANDEZ"))
+                .andExpect(model().attribute("accountCurp", "HEXJ420317MVZRXS00"))
+                .andExpect(model().attribute("accountFecha", "2011-04-22"))
+                .andExpect(model().attribute("accountLookupError", false));
+    }
+
+    @Test
+    void shouldShowValidationMessageWhenIdInternaIsMissingInAperturaCuentaDetallePostBack() throws Exception {
+        mockMvc.perform(post("/onboarding/apertura-cuenta/detalle/buscar")
+                        .param("idCte", " "))
+                .andExpect(status().isOk())
+                .andExpect(view().name("apertura-cuenta-detalle"))
+                .andExpect(model().attribute("accountIdInterna", ""))
+                .andExpect(model().attribute("accountTitular", ""))
+                .andExpect(model().attribute("accountCurp", ""))
+                .andExpect(model().attribute("accountLookupError", true));
+    }
+
+    @Test
+    void shouldLookupClientInOnboardingStepFiveUsingPostBack() throws Exception {
+        ClienteEncontradoDto cliente = new ClienteEncontradoDto();
+        cliente.setNombre("JOSEFINA");
+        cliente.setApePat("HERNANDEZ");
+        cliente.setApeMat("");
+        cliente.setCurp("HEXJ420317MVZRXS00");
+        cliente.setFechaAlta("2011-04-22");
+        ClienteBusquedaResponseDto response = new ClienteBusquedaResponseDto();
+        response.setEstatus(0);
+        response.setClientes(List.of(cliente));
+        given(clienteBusquedaService.buscarCliente(any())).willReturn(response);
+
+        mockMvc.perform(post("/onboarding/5/buscar")
+                        .param("idCte", "0010201925")
+                        .param("tipo", "CUENTA FÁCIL BIENESTAR"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("onboarding"))
+                .andExpect(model().attribute("step", 5))
+                .andExpect(model().attribute("tipoCuenta", "CUENTA FÁCIL BIENESTAR"))
+                .andExpect(model().attribute("accountIdInterna", "0010201925"))
+                .andExpect(model().attribute("accountTitular", "JOSEFINA HERNANDEZ"))
+                .andExpect(model().attribute("accountCurp", "HEXJ420317MVZRXS00"))
+                .andExpect(model().attribute("accountFecha", "2011-04-22"))
+                .andExpect(model().attribute("accountLookupError", false));
+    }
+
+    @Test
+    void shouldShowValidationMessageWhenIdInternaIsMissingInOnboardingStepFivePostBack() throws Exception {
+        mockMvc.perform(post("/onboarding/5/buscar")
+                        .param("idCte", " "))
+                .andExpect(status().isOk())
+                .andExpect(view().name("onboarding"))
+                .andExpect(model().attribute("step", 5))
+                .andExpect(model().attribute("accountIdInterna", ""))
+                .andExpect(model().attribute("accountTitular", ""))
+                .andExpect(model().attribute("accountCurp", ""))
+                .andExpect(model().attribute("accountLookupError", true));
+    }
+
+    @Test
     void shouldReturnCurpDataWhenCurpIsValid() throws Exception {
         mockMvc.perform(get("/onboarding/curp-datos").param("curp", "PASG800809MDFZNA05"))
                 .andExpect(status().isOk())

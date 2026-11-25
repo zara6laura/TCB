@@ -22,7 +22,6 @@ public class ClienteBusquedaServiceImpl implements ClienteBusquedaService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ClienteBusquedaServiceImpl.class);
     private static final String ACCION_SIN_ID_CTE = "N";
     private static final String ACCION_CON_ID_CTE = "C";
-    private static final String DEFAULT_PAGINACION = "N";
     private static final String DEFAULT_EMPTY = "";
 
     private final ClienteBusquedaRepository clienteBusquedaRepository;
@@ -55,11 +54,7 @@ public class ClienteBusquedaServiceImpl implements ClienteBusquedaService {
         normalized.setApat(apat);
         normalized.setAmat(amat);
         normalized.setGenero(normalizeOrEmpty(request.getGenero()));
-        String indPaginacion = normalize(request.getIndPaginacion());
-        if (indPaginacion == null) {
-            indPaginacion = hasIdCte ? DEFAULT_PAGINACION : DEFAULT_EMPTY;
-        }
-        normalized.setIndPaginacion(indPaginacion);
+        normalized.setIndPaginacion(normalizeOrEmpty(request.getIndPaginacion()));
         normalized.setIdCte(idCte);
         return normalized;
     }

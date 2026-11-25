@@ -333,7 +333,7 @@
     </style>
     <link  th:href="@{/css/open-account.css}" rel="stylesheet" />
 </head>
-<body class="bg-soft onboarding-layout" th:classappend="${step == 5} ? ' account-open-scope has-fixed-actions' : ''">
+<body class="bg-soft onboarding-layout" th:classappend="${step == 5} ? ' account-open-scope has-fixed-actions' : (${step == 4} ? ' has-fixed-actions' : '')">
 <div class="container-fluid px-2 px-md-4 py-3 py-md-4 onboarding-shell">
     <div class="row g-3 g-lg-4 align-items-start onboarding-grid">
         <aside th:replace="~{fragments/onboarding-layout :: sidebar}"></aside>
@@ -545,17 +545,17 @@
                                                     <div class="form-check">
                                                         <input class="form-check-input" type="checkbox" data-address-field="localidadNoCodificada" id="localidadNoCodificadaHabitual">
                                                         <label class="form-check-label" for="localidadNoCodificadaHabitual">Localidad No Codificada</label>
-                                                    </div>
+                                                    </div>24
                                                 </div>
-                                                <div class="col-md-2"><label class="form-label fw-bold" for="domCodLocalidad">Cod. Localidad:</label><input type="text" class="form-control" data-address-field="codLocalidad" id="domCodLocalidad" readonly></div>
+                                                <input type="hidden" class="form-control" data-address-field="codLocalidad" id="domCodLocalidad" readonly>
                                                 <div class="col-md-4"><label class="form-label fw-bold" for="domNombLocalidad">Localidad:</label><input type="text" class="form-control" data-address-field="nomLocalidad" id="domNombLocalidad" readonly></div>
-                                                <div class="col-md-2"><label class="form-label fw-bold" for="domCodMncpio">Cod. Municipio:</label><input type="text" class="form-control" data-address-field="codMncpio" id="domCodMncpio" readonly></div>
+                                                <input type="hidden" class="form-control" data-address-field="codMncpio" id="domCodMncpio" readonly>
                                                 <div class="col-md-4"><label class="form-label fw-bold" for="domNombMncpio">Municipio:</label><input type="text" class="form-control" data-address-field="nomMncpio" id="domNombMncpio" readonly></div>
-                                                <div class="col-md-2"><label class="form-label fw-bold" for="domCodCiudad">Cod. Ciudad:</label><input type="text" class="form-control" data-address-field="codCiudad" id="domCodCiudad" readonly></div>
+                                                <input type="hidden" class="form-control" data-address-field="codCiudad" id="domCodCiudad" readonly>
                                                 <div class="col-md-4"><label class="form-label fw-bold" for="domNombCiudad">Ciudad:</label><input type="text" class="form-control" data-address-field="nomCiudad" id="domNombCiudad" readonly></div>
-                                                <div class="col-md-2"><label class="form-label fw-bold" for="domCodEstado">Cod. Estado:</label><input type="text" class="form-control" data-address-field="codEstado" id="domCodEstado" readonly></div>
+                                                <input type="hidden" class="form-control" data-address-field="codEstado" id="domCodEstado" readonly>
                                                 <div class="col-md-4"><label class="form-label fw-bold" for="domNombEstado">Estado:</label><input type="text" class="form-control" data-address-field="nomEstado" id="domNombEstado" readonly></div>
-                                                <div class="col-md-2"><label class="form-label fw-bold" for="domCodPais">Cod. País:</label><input type="text" class="form-control" data-address-field="codPais" id="domCodPais" readonly></div>
+                                                <input type="hidden" class="form-control" data-address-field="codPais" id="domCodPais" readonly>
                                                 <div class="col-md-4"><label class="form-label fw-bold" for="domNombPais">País:</label><input type="text" class="form-control" data-address-field="nomPais" id="domNombPais" readonly></div>
 
                                                 <div class="col-md-4"><label class="form-label  fw-bold" for="domNombColonia"><span class="text-danger">*</span> Colonia:</label><input type="text" id="domNombColonia" th:field="*{domNombColonia}" class="form-control" data-address-field="colonia" maxlength="60" autocomplete="off"></div>
@@ -593,15 +593,15 @@
                                                         <label class="form-check-label" for="localidadNoCodificadaHabitua">Localidad No Codificada</label>
                                                     </div>
                                                 </div>
-                                                <div class="col-md-2"><label class="form-label fw-bold" for="domCodLocalidadFiscal">Cod. Localidad:</label><input type="text" class="form-control" data-address-field="codLocalidad" id="domCodLocalidadFiscal" readonly></div>
+                                                <input type="hidden" class="form-control" data-address-field="codLocalidad" id="domCodLocalidadFiscal" readonly>
                                                 <div class="col-md-4"><label class="form-label fw-bold" for="domNombLocalidadFiscal">Localidad:</label><input type="text" class="form-control" data-address-field="nomLocalidad" id="domNombLocalidadFiscal" readonly></div>
-                                                <div class="col-md-2"><label class="form-label fw-bold" for="domCodMncpioFiscal">Cod. Municipio:</label><input type="text" class="form-control" data-address-field="codMncpio" id="domCodMncpioFiscal" readonly></div>
+                                                <input type="hidden" class="form-control" data-address-field="codMncpio" id="domCodMncpioFiscal" readonly>
                                                 <div class="col-md-4"><label class="form-label fw-bold" for="domNombMncpioFiscal">Municipio:</label><input type="text" class="form-control" data-address-field="nomMncpio" id="domNombMncpioFiscal" readonly></div>
-                                                <div class="col-md-2"><label class="form-label fw-bold" for="domCodCiudadFiscal">Cod. Ciudad:</label><input type="text" class="form-control" data-address-field="codCiudad" id="domCodCiudadFiscal" readonly></div>
+                                                <input type="hidden" class="form-control" data-address-field="codCiudad" id="domCodCiudadFiscal" readonly>
                                                 <div class="col-md-4"><label class="form-label fw-bold" for="domNombCiudadFiscal">Ciudad:</label><input type="text" class="form-control" data-address-field="nomCiudad" id="domNombCiudadFiscal" readonly></div>
-                                                <div class="col-md-2"><label class="form-label fw-bold" for="domCodEstadoFiscal">Cod. Estado:</label><input type="text" class="form-control" data-address-field="codEstado" id="domCodEstadoFiscal" readonly></div>
+                                                <input type="hidden" class="form-control" data-address-field="codEstado" id="domCodEstadoFiscal" readonly>
                                                 <div class="col-md-4"><label class="form-label fw-bold" for="domNombEstadoFiscal">Estado:</label><input type="text" class="form-control" data-address-field="nomEstado" id="domNombEstadoFiscal" readonly></div>
-                                                <div class="col-md-2"><label class="form-label fw-bold" for="domCodPaisFiscal">Cod. País:</label><input type="text" class="form-control" data-address-field="codPais" id="domCodPaisFiscal" readonly></div>
+                                                <input type="hidden" class="form-control" data-address-field="codPais" id="domCodPaisFiscal" readonly>
                                                 <div class="col-md-4"><label class="form-label fw-bold" for="domNombPaisFiscal">País:</label><input type="text" class="form-control" data-address-field="nomPais" id="domNombPaisFiscal" readonly></div>
 
                                                 <div class="col-md-4"><label class="form-label  fw-bold" for="domNombColoni"><span class="text-danger">*</span> Colonia:</label><input type="text" id="domNombColoni" class="form-control" data-address-field="colonia" maxlength="60" autocomplete="off"></div>
@@ -962,14 +962,16 @@
                                 <div id="step4ReadyText" class="small text-muted mb-2">
                                     Continúa para abrir la pantalla final de alta de cuenta.
                                 </div>
-                                <div class="d-flex flex-column flex-sm-row justify-content-end gap-2">
+                                <div id="step4DraftStatus" class="small text-muted mt-2"></div>
+                            </div>
+                            <div class="page-fixed-actions">
+                                <div class="action-row">
                                     <a class="btn btn-outline-dark"
                                        th:if="${hasPrevious}"
                                        th:href="@{/onboarding/{s}(s=${previousStep})}">
                                         <i class="bi bi-arrow-left-short"></i>
                                         Atrás
                                     </a>
-
                                     <a id="step4ContinueBtn"
                                        class="btn btn-brand step4-continue-btn"
                                        th:if="${hasNext}"
@@ -978,7 +980,6 @@
                                         <span id="step4ContinueSpinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
                                     </a>
                                 </div>
-                                <div id="step4DraftStatus" class="small text-muted mt-2"></div>
                             </div>
                             <br>
                         </div>
@@ -1001,6 +1002,7 @@
                                                             <span id="accountTariffSelectedText">03 | 11 | B001 | 001 | CUENTA FÁCIL BIENESTAR</span>
                                                             <i class="bi bi-chevron-down"></i>
                                                         </button>
+                                                        <input name="tipo" id="accountTariffSelect" type="hidden" th:value="${tipoCuenta}">
 
                                                     </div>
                                                 </div>
@@ -1008,12 +1010,16 @@
 
                                                 <div class="col-12 col-md-4">
                                                     <label class="form-label fw-bold mb-1">Titular:</label>
-                                                    <input class="form-control form-control-sm" type="text" placeholder="GABRIEL MAURICIO PAZ SANTA ANA">
+                                                    <input class="form-control form-control-sm" type="text" th:value="${accountTitular}" readonly>
 
                                                 </div>
                                                 <div class="col-12 col-md-2">
-                                                    <label class="form-label fw-bold mb-1">Id. Interna:</label>
-                                                    <input class="form-control form-control-sm" type="text" placeholder="4232566">
+                                                    <label class="form-label fw-bold mb-1"><span class="text-danger">*</span>Id. Interna:</label>
+                                                    <input name="idCte" class="form-control form-control-sm" type="text" th:value="${accountIdInterna}">
+                                                </div>
+
+                                                <div class="col-12 col-md-2">
+                                                    <button class="btn btn-outline-dark btn-sm px-3 w-100" type="submit" th:formaction="@{/onboarding/5/buscar}" formmethod="post">Buscar</button>
                                                 </div>
 
                                                 <div class="col-12 col-md-2">
@@ -1028,10 +1034,11 @@
                                                 <div class="col-12 col-md-4">
                                                     <label class="form-label fw-bold mb-1">Fecha:</label>
                                                     <div class="input-group input-group-sm">
-                                                        <input class="form-control" type="text" placeholder="12/10/2026">
+                                                        <input class="form-control" type="text" th:value="${accountFecha}" readonly>
                                                         <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
                                                     </div>
                                                 </div>
+                                                <div class="col-12 col-md-2"><label class="form-label  fw-bold"><span class="text-danger">*</span>CURP:</label><input class="form-control form-control-sm" type="text" th:value="${accountCurp}" readonly></div>
                                                 <div class="col-12 col-md-2">
                                                     <label class="form-label fw-bold mb-1">Estatus:</label>
 
@@ -1045,6 +1052,9 @@
                                                     <a class="btn btn-outline-secondary btn-sm px-3" th:href="@{/onboarding/1}">
                                                         <i class="bi bi-x-circle me-1"></i>Cancelar
                                                     </a>
+                                                </div>
+                                                <div class="col-12">
+                                                    <small class="text-muted" th:text="${accountClientLookupMessage}" th:classappend="${accountLookupError} ? ' text-danger' : ''"></small>
                                                 </div>
                                             </div>
                                         </div>
