@@ -1822,6 +1822,12 @@
 </script>
 <script>
     (function () {
+        const CURP_ENTITY_TO_CODESTADO = Object.freeze({
+            AS: 1, BC: 2, BS: 3, CC: 4, CL: 5, CM: 6, CS: 7, CH: 8,
+            DF: 9, DG: 10, GT: 11, GR: 12, HG: 13, JC: 14, MC: 15, MN: 16,
+            MS: 17, NT: 18, NL: 19, OC: 20, PL: 21, QT: 22, QR: 23, SP: 24,
+            SL: 25, SR: 26, TC: 27, TS: 28, TL: 29, VZ: 30, YN: 31, ZS: 32
+        });
         const curpInput = document.getElementById("curp");
         const fecNacto = document.getElementById("fecNacto");
         const codEdoNac = document.getElementById("codEdoNac");
@@ -1857,6 +1863,13 @@
             if (curpErrorMessage) {
                 curpErrorMessage.textContent = message;
             }
+        }
+
+        function normalize(value) {
+            if (value == null) {
+                return "";
+            }
+            return String(value).trim();
         }
 
         function normalizeDateForDateInput(rawDate) {
@@ -1904,17 +1917,72 @@
                 fecNacto.value = normalizedDate;
             }
             const entityCode = data.curp ? data.curp.substring(11, 13) : "";
-            if (codEdoNac && entityCode) {
-                codEdoNac.value = entityCode;
+
+            if (codEdoNac) {
+                codEdoNac.value = "";
             }
-            if (entidadFederativaDesc && data.entidadFederativa) {
-                entidadFederativaDesc.value = data.entidadFederativa;
+            if (entidadFederativaDesc) {
+                entidadFederativaDesc.value = "";
             }
-            if (codPaisNacto && entityCode) {
-                codPaisNacto.value = entityCode === "NE" ? "NE" : "MX";
+            if (codPaisNacto) {
+                codPaisNacto.value = "";
             }
-            if (paisNactoDesc && data.pais) {
-                paisNactoDesc.value = data.pais;
+            if (paisNactoDesc) {
+                paisNactoDesc.value = "";
+            }
+
+            if (entityCode === "NE") {
+                if (codEdoNac) {
+                    codEdoNac.value = "NE";
+                }
+                if (entidadFederativaDesc) {
+                    entidadFederativaDesc.value = data.entidadFederativa || "";
+                }
+                if (codPaisNacto) {
+                    codPaisNacto.value = "NE";
+                }
+                if (paisNactoDesc) {
+                    paisNactoDesc.value = data.pais || "";
+                }
+                setGenero(data.genero);
+                return;
+            }
+
+            const codEstado = CURP_ENTITY_TO_CODESTADO[entityCode];
+            if (!codEstado) {
+                setError("La CURP contiene una entidad federativa inválida.");
+                return;
+            }
+
+            const estadoResponse = await fetch("/onboarding/codigo-estado", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify({ CODESTADO: codEstado })
+            });
+
+            if (!estadoResponse.ok) {
+                const errorData = await estadoResponse.json().catch(function () {
+                    return {};
+                });
+                setError(errorData.message || "No fue posible obtener entidad federativa y país.");
+                return;
+            }
+
+            const estadoData = await estadoResponse.json();
+            if (codEdoNac) {
+                codEdoNac.value = normalize(estadoData.CODESTADO);
+            }
+            if (entidadFederativaDesc) {
+                entidadFederativaDesc.value = normalize(estadoData.NOMESTADO);
+            }
+            if (codPaisNacto) {
+                codPaisNacto.value = normalize(estadoData.CODPAIS);
+            }
+            if (paisNactoDesc) {
+                paisNactoDesc.value = normalize(estadoData.NOMPAIS);
             }
             setGenero(data.genero);
         }

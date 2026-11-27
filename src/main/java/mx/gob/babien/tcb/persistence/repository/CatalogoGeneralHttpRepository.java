@@ -38,7 +38,10 @@ public class CatalogoGeneralHttpRepository implements CatalogoGeneralRepository 
         requestDto.setCodTblRef(emptyIfNull(request.getCodTblRef()));
         requestDto.setCodAplccnSubapl(emptyIfNull(request.getCodAplccnSubapl()));
         requestDto.setNumeroPagina(emptyIfNull(request.getNumeroPagina()));
-        return postForRoot(requestDto, urlCatalogos);
+        LOGGER.info("Solicitud enviada a catálogo general [{}]: {}", urlCatalogos, requestDto);
+        Root root = postForRoot(requestDto, urlCatalogos);
+        LOGGER.info("Respuesta recibida de catálogo general [{}]: {}", urlCatalogos, root);
+        return root;
     }
 
     private Root postForRoot(CatalogoGeneralRequestDto requestDto, String url) {
@@ -66,6 +69,7 @@ public class CatalogoGeneralHttpRepository implements CatalogoGeneralRepository 
 
             Root parsed = ServiceErrorParser.tryParseRoot(body);
             if (parsed != null) {
+                LOGGER.info("Respuesta de error parseada de catálogo general [{}]: {}", url, parsed);
                 return parsed;
             }
 

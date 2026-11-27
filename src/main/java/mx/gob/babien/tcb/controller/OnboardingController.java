@@ -15,16 +15,19 @@ import mx.gob.babien.tcb.model.CurpData;
 import mx.gob.babien.tcb.service.AltaClienteService;
 import mx.gob.babien.tcb.service.CatalogoGeneralService;
 import mx.gob.babien.tcb.service.ClienteBusquedaService;
+import mx.gob.babien.tcb.service.CodigoEstadoService;
 import mx.gob.babien.tcb.service.CodigoPostalService;
 import mx.gob.babien.tcb.util.CurpUtils;
 import mx.gob.babien.tcb.dto.request.AltaClienteRequestDto;
 import mx.gob.babien.tcb.dto.request.CatalogoGeneralRequestDto;
 import mx.gob.babien.tcb.dto.request.ClienteBusquedaRequestDto;
+import mx.gob.babien.tcb.dto.request.CodigoEstadoRequestDto;
 import mx.gob.babien.tcb.dto.request.CodigoPostalRequestDto;
 import mx.gob.babien.tcb.dto.response.AltaClienteResponseDto;
 import mx.gob.babien.tcb.dto.response.CatalogoGeneralResponseDto;
 import mx.gob.babien.tcb.dto.response.ClienteBusquedaResponseDto;
 import mx.gob.babien.tcb.dto.response.ClienteEncontradoDto;
+import mx.gob.babien.tcb.dto.response.CodigoEstadoRegistroDto;
 import mx.gob.babien.tcb.dto.response.CodigoPostalResponseDto;
 import mx.gob.babien.tcb.dto.response.CurpDatosResponseDto;
 import org.slf4j.Logger;
@@ -82,6 +85,7 @@ public class OnboardingController {
     private final AltaClienteService altaClienteService;
     private final ClienteBusquedaService clienteBusquedaService;
     private final CatalogoGeneralService catalogoGeneralService;
+    private final CodigoEstadoService codigoEstadoService;
     private final CodigoPostalService codigoPostalService;
 
     public OnboardingController(
@@ -89,12 +93,14 @@ public class OnboardingController {
             AltaClienteService altaClienteService,
             ClienteBusquedaService clienteBusquedaService,
             CatalogoGeneralService catalogoGeneralService,
+            CodigoEstadoService codigoEstadoService,
             CodigoPostalService codigoPostalService
     ) {
         this.curpUtils = curpUtils;
         this.altaClienteService = altaClienteService;
         this.clienteBusquedaService = clienteBusquedaService;
         this.catalogoGeneralService = catalogoGeneralService;
+        this.codigoEstadoService = codigoEstadoService;
         this.codigoPostalService = codigoPostalService;
     }
 
@@ -248,6 +254,15 @@ public class OnboardingController {
     )
     public ResponseEntity<CatalogoGeneralResponseDto> consumirCatalogoGeneral(@RequestBody CatalogoGeneralRequestDto request) {
         return ResponseEntity.ok(catalogoGeneralService.consumirCatalogo(request));
+    }
+
+    @ResponseBody
+    @PostMapping(
+            value = ONBOARDING_BASE_PATH + "/codigo-estado",
+            consumes = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<CodigoEstadoRegistroDto> consumirCodigoEstado(@RequestBody CodigoEstadoRequestDto request) {
+        return ResponseEntity.ok(codigoEstadoService.consumirCodigoEstado(request));
     }
 
     @ResponseBody

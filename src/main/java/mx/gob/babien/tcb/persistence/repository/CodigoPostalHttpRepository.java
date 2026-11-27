@@ -36,7 +36,10 @@ public class CodigoPostalHttpRepository implements CodigoPostalRepository {
     public Root consumirCodigoPostal(CodigoPostalRequestDto request) {
         CodigoPostalRequestDto requestDto = new CodigoPostalRequestDto();
         requestDto.setCodPostal(emptyIfNull(request.getCodPostal()));
-        return postForRoot(requestDto, urlCodigosPostal);
+        LOGGER.info("Solicitud enviada a código postal [{}]: {}", urlCodigosPostal, requestDto);
+        Root root = postForRoot(requestDto, urlCodigosPostal);
+        LOGGER.info("Respuesta recibida de código postal [{}]: {}", urlCodigosPostal, root);
+        return root;
     }
 
     private Root postForRoot(CodigoPostalRequestDto requestDto, String url) {
@@ -59,6 +62,7 @@ public class CodigoPostalHttpRepository implements CodigoPostalRepository {
 
             Root parsed = ServiceErrorParser.tryParseRoot(body);
             if (parsed != null) {
+                LOGGER.info("Respuesta de error parseada de código postal [{}]: {}", url, parsed);
                 return parsed;
             }
 

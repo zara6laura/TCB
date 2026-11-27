@@ -4,3 +4,4 @@ urlServicios:
     urlBuscarCliente: http://localhost:8290/Cliente/BUCTENOM
     urlCatalogos: http://172.16.17.7:8290/ApiCatalogoTcbFtFila/ObtenerCatalogoTcbFtFila
     urlCodigosPostal: http://localhost:8290/Clientes/BUCODPOS
+    urlCodigoEstado: http://172.16.17.7:8290/ConsLocEdoTcb/ConsLocEdoTcb

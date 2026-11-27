@@ -22,11 +22,13 @@ import mx.gob.babien.tcb.dto.response.CatalogoGeneralResponseDto;
 import mx.gob.babien.tcb.dto.response.CatalogoRegistroDto;
 import mx.gob.babien.tcb.dto.response.ClienteBusquedaResponseDto;
 import mx.gob.babien.tcb.dto.response.ClienteEncontradoDto;
+import mx.gob.babien.tcb.dto.response.CodigoEstadoRegistroDto;
 import mx.gob.babien.tcb.dto.response.CodigoPostalRegistroDto;
 import mx.gob.babien.tcb.dto.response.CodigoPostalResponseDto;
 import mx.gob.babien.tcb.service.AltaClienteService;
 import mx.gob.babien.tcb.service.CatalogoGeneralService;
 import mx.gob.babien.tcb.service.ClienteBusquedaService;
+import mx.gob.babien.tcb.service.CodigoEstadoService;
 import mx.gob.babien.tcb.service.CodigoPostalService;
 import mx.gob.babien.tcb.util.CurpUtils;
 import java.util.List;
@@ -49,6 +51,9 @@ class OnboardingControllerTest {
 
     @MockBean
     private CatalogoGeneralService catalogoGeneralService;
+
+    @MockBean
+    private CodigoEstadoService codigoEstadoService;
 
     @MockBean
     private CodigoPostalService codigoPostalService;
@@ -302,5 +307,28 @@ class OnboardingControllerTest {
                 .andExpect(jsonPath("$.registros[0].CODPOSTAL").value("56577"))
                 .andExpect(jsonPath("$.registros[0].CODLOCALIDAD").value("DVAPU11DV"))
                 .andExpect(jsonPath("$.registros[0].NOMLOCALIDAD").value("IXTAPALUCA"));
+    }
+
+    @Test
+    void shouldReturnCodigoEstadoResponse() throws Exception {
+        CodigoEstadoRegistroDto registro = new CodigoEstadoRegistroDto();
+        registro.setCodEstado("01");
+        registro.setNomEstado("AGUASCALIENTES");
+        registro.setCodPais("412");
+        registro.setNomPais("MEXICO");
+        given(codigoEstadoService.consumirCodigoEstado(any())).willReturn(registro);
+
+        mockMvc.perform(post("/onboarding/codigo-estado")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "CODESTADO": 1
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.CODESTADO").value("01"))
+                .andExpect(jsonPath("$.NOMESTADO").value("AGUASCALIENTES"))
+                .andExpect(jsonPath("$.CODPAIS").value("412"))
+                .andExpect(jsonPath("$.NOMPAIS").value("MEXICO"));
     }
 }
