@@ -59,10 +59,10 @@ class OnboardingControllerTest {
     private CodigoPostalService codigoPostalService;
 
     @Test
-    void shouldRedirectRootToFirstOnboardingStep() throws Exception {
+    void shouldRedirectRootToLogin() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/onboarding/1"));
+                .andExpect(redirectedUrl("/login"));
     }
 
     @Test

@@ -1,0 +1,257 @@
+package mx.gob.babien.tcb.controller;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import java.time.Duration;
+import java.util.Locale;
+import mx.gob.babien.tcb.dto.login.LoginDatosDssDto;
+import mx.gob.babien.tcb.dto.login.LoginResponseDssDto;
+import mx.gob.babien.tcb.dto.login.LoginRespuestaDssDto;
+import mx.gob.babien.tcb.exception.LoginException;
+import mx.gob.babien.tcb.exception.ServiceIntegrationException;
+import mx.gob.babien.tcb.service.LoginService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+@Controller
+public class LoginController {
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoginController.class);
+
+    private final LoginService loginService;
+
+    @Value("${server.servlet.session.timeout:5m}")
+    private Duration configuredSessionTimeout;
+
+    @Value("${urlPages.Login.redirect.urlPostUserSuccess:/onboarding/1}")
+    private String postUserSuccessRedirect;
+
+    public LoginController(LoginService loginService) {
+        this.loginService = loginService;
+    }
+
+    @GetMapping("${urlPages.Login.views.urlViewLogin:/login}")
+    public String mostrarLogin(
+            @RequestParam(required = false) Integer timeout,
+            @RequestParam(required = false) String sessionError,
+            Model model
+    ) {
+        if (Integer.valueOf(1).equals(timeout)) {
+            model.addAttribute("error", "Tu sesión se cerró automáticamente por inactividad.");
+            model.addAttribute("errorTitulo", "Sesión expirada");
+            model.addAttribute("errorIcono", "bi-clock-history");
+            model.addAttribute("errorCategoria", "seguridad");
+        } else if (sessionError != null && !sessionError.isBlank()) {
+            model.addAttribute("error", "Tu sesión finalizó. Inicia sesión nuevamente.");
+            model.addAttribute("errorTitulo", "Sesión finalizada");
+            model.addAttribute("errorIcono", "bi-shield-lock-fill");
+            model.addAttribute("errorCategoria", "seguridad");
+        }
+        return "login";
+    }
+
+    @PostMapping("${urlPages.Login.post.urlPostLogin:/login/validar}")
+    public String validarLogin(
+            @RequestParam String usuario,
+            @RequestParam String contrasenia,
+            HttpServletRequest request,
+            Model model
+    ) {
+        try {
+            validarUsuario(usuario);
+            validarContrasenia(contrasenia);
+            LoginResponseDssDto response = loginService.consumirPerfilesUsuario(usuario, contrasenia);
+
+            if (isErrorResponse(response)) {
+                model.addAttribute("error", safeMessage(response.getMensaje(), "No fue posible autenticar tus credenciales."));
+                model.addAttribute("errorTitulo", "Error de autenticación");
+                model.addAttribute("errorCategoria", "logica");
+                model.addAttribute("errorIcono", "bi-exclamation-triangle-fill");
+                return "login";
+            }
+
+            LoginRespuestaDssDto respuesta = response.getRespuesta();
+            LoginDatosDssDto datos = respuesta == null ? null : respuesta.getDatos();
+            if (respuesta == null || datos == null || datos.getPerfil() == null || datos.getPerfil().isEmpty()) {
+                model.addAttribute("error", "La respuesta del servicio no contiene perfiles para este usuario.");
+                model.addAttribute("errorTitulo", "Datos incompletos");
+                model.addAttribute("errorCategoria", "datos");
+                model.addAttribute("errorIcono", "bi-database-exclamation");
+                return "login";
+            }
+
+            HttpSession session = request.getSession();
+            session.setMaxInactiveInterval(resolveSessionMaxInactiveSeconds());
+            session.setAttribute("usuario", usuario.trim());
+            session.setAttribute("contrasenia", contrasenia);
+            session.setAttribute("expediente", String.valueOf(respuesta.getExpediente()));
+            session.setAttribute("evaluado", String.valueOf(respuesta.getExpediente()));
+            session.setAttribute("perfiles", datos.getPerfil());
+
+            LOGGER.info("Login exitoso para usuario: {}", usuario);
+            return "redirect:/usuario";
+        } catch (LoginException exception) {
+            model.addAttribute("error", safeMessage(exception.getMensajeUsuario(), "Las credenciales no son válidas."));
+            model.addAttribute("errorTitulo", "Error de validación");
+            model.addAttribute("errorCategoria", "parametros");
+            model.addAttribute("errorIcono", "bi-exclamation-circle-fill");
+            return "login";
+        } catch (ServiceIntegrationException exception) {
+            model.addAttribute("error", "El servicio de autenticación no está disponible. Intenta más tarde.");
+            model.addAttribute("errorTitulo", "Error de servicio");
+            model.addAttribute("errorCategoria", "comunicacion");
+            model.addAttribute("errorIcono", "bi-wifi-off");
+            return "login";
+        }
+    }
+
+    @GetMapping("${urlPages.Login.views.urlViewUser:/usuario}")
+    public String mostrarMenu(HttpServletRequest request) {
+        String usuario = (String) request.getSession().getAttribute("usuario");
+        if (usuario == null || usuario.isBlank()) {
+            return "redirect:/login?sessionError=SESION_EXPIRADA";
+        }
+        return "menu";
+    }
+
+    @PostMapping("${urlPages.Login.post.urlPostUser:/usuario}")
+    public String validarMenu(@RequestParam Integer perfil, HttpServletRequest request, Model model) {
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            return "redirect:/login?sessionError=SESION_EXPIRADA";
+        }
+
+        String usuario = (String) session.getAttribute("usuario");
+        String contrasenia = (String) session.getAttribute("contrasenia");
+        if (usuario == null || contrasenia == null) {
+            session.invalidate();
+            return "redirect:/login?sessionError=SESION_EXPIRADA";
+        }
+
+        try {
+            LoginResponseDssDto response = loginService.consumirPerfilesMenu(perfil, usuario, contrasenia);
+            if (isErrorResponse(response)) {
+                model.addAttribute("error", safeMessage(response.getMensaje(), "No fue posible cargar el menú para el perfil seleccionado."));
+                model.addAttribute("errorTitulo", "Error de perfil");
+                model.addAttribute("errorCategoria", "logica");
+                model.addAttribute("errorIcono", "bi-exclamation-triangle-fill");
+                return "menu";
+            }
+            session.setAttribute("perfilSeleccionado", perfil);
+            if (response.getRespuesta() != null && response.getRespuesta().getDatos() != null) {
+                session.setAttribute("menu", response.getRespuesta().getDatos().getCierreSesion());
+            }
+            return "redirect:" + postUserSuccessRedirect;
+        } catch (LoginException exception) {
+            model.addAttribute("error", safeMessage(exception.getMensajeUsuario(), "Debes seleccionar un perfil válido."));
+            model.addAttribute("errorTitulo", "Perfil inválido");
+            model.addAttribute("errorCategoria", "parametros");
+            model.addAttribute("errorIcono", "bi-person-exclamation");
+            return "menu";
+        } catch (ServiceIntegrationException exception) {
+            session.invalidate();
+            return "redirect:/login?sessionError=NETWORK_ERROR";
+        }
+    }
+
+    @GetMapping("${urlPages.Login.views.urlViewLogout:/logout}")
+    public String cerrarSesion(HttpServletRequest request, HttpServletResponse response) {
+        cerrarSesionDssYLocal(request);
+        applyLogoutResponseHardening(response);
+        return "redirect:/login?sessionError=LOGOUT_MANUAL";
+    }
+
+    @PostMapping("${urlPages.Login.post.urlPostLogout:/logout}")
+    @ResponseBody
+    public ResponseEntity<Void> cerrarSesionInactividad(HttpServletRequest request, HttpServletResponse response) {
+        cerrarSesionDssYLocal(request);
+        applyLogoutResponseHardening(response);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("${urlPages.Login.post.urlPostkeepalive:/session/keepalive}")
+    @ResponseBody
+    public ResponseEntity<Void> extenderSesion(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute("usuario") == null) {
+            return ResponseEntity.status(401).build();
+        }
+        session.setMaxInactiveInterval(resolveSessionMaxInactiveSeconds());
+        session.setAttribute("lastKeepAliveAt", System.currentTimeMillis());
+        return ResponseEntity.noContent().build();
+    }
+
+    private void cerrarSesionDssYLocal(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            return;
+        }
+        String usuario = (String) session.getAttribute("usuario");
+        String contrasenia = (String) session.getAttribute("contrasenia");
+        session.invalidate();
+        if (usuario == null || contrasenia == null) {
+            return;
+        }
+        try {
+            loginService.cerrarSesion(usuario, contrasenia);
+        } catch (RuntimeException exception) {
+            LOGGER.warn("No fue posible cerrar sesión en DSS para usuario {}: {}", usuario, exception.getMessage());
+        }
+    }
+
+    private void validarUsuario(String usuario) {
+        if (usuario == null || usuario.isBlank()) {
+            throw new LoginException("USUARIO_REQUERIDO", "El usuario es obligatorio.");
+        }
+        String trimmed = usuario.trim();
+        if (trimmed.length() < 3 || trimmed.length() > 50) {
+            throw new LoginException("USUARIO_LONGITUD", "El usuario debe tener entre 3 y 50 caracteres.");
+        }
+        if (!trimmed.matches("^[a-zA-Z0-9._-]+$")) {
+            throw new LoginException("USUARIO_FORMATO", "El usuario solo permite letras, números, punto, guion y guion bajo.");
+        }
+    }
+
+    private void validarContrasenia(String contrasenia) {
+        if (contrasenia == null || contrasenia.isBlank()) {
+            throw new LoginException("CONTRASENA_REQUERIDA", "La contraseña es obligatoria.");
+        }
+        if (contrasenia.length() < 6 || contrasenia.length() > 100) {
+            throw new LoginException("CONTRASENA_LONGITUD", "La contraseña debe tener entre 6 y 100 caracteres.");
+        }
+    }
+
+    private boolean isErrorResponse(LoginResponseDssDto response) {
+        if (response == null) {
+            return true;
+        }
+        String message = response.getMensaje();
+        return message != null && message.toUpperCase(Locale.ROOT).startsWith("ERROR");
+    }
+
+    private String safeMessage(String message, String fallback) {
+        return message == null || message.isBlank() ? fallback : message;
+    }
+
+    private int resolveSessionMaxInactiveSeconds() {
+        long configuredSeconds = configuredSessionTimeout == null ? 300 : configuredSessionTimeout.getSeconds();
+        long sanitized = Math.max(300, configuredSeconds);
+        return sanitized > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) sanitized;
+    }
+
+    private void applyLogoutResponseHardening(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        response.setHeader("Pragma", "no-cache");
+        response.setDateHeader("Expires", 0);
+        response.setHeader("Clear-Site-Data", "\"cache\", \"storage\"");
+        response.addHeader("Set-Cookie", "JSESSIONID=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax");
+    }
+}

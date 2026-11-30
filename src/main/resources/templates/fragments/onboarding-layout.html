@@ -17,7 +17,7 @@
             <div class="card-body p-3">
                 <small class="text-muted fw-semibold d-block mb-2">INCORPORACIÓN TCB</small>
                 <nav class="nav flex-column sidebar-nav">
-                    <a class="nav-link" href="#"><i class="bi bi-house-door me-2"></i>Inicio</a>
+                    <!--a class="nav-link" href="#"><i class="bi bi-house-door me-2"></i>Inicio</a-->
                     <a class="nav-link d-flex align-items-center"
                        th:href="@{/onboarding/1}"
                        id="incorporacionToggle"
@@ -29,12 +29,21 @@
                        th:href="@{/onboarding/apertura-cuenta/detalle}">
                         <i class="bi bi-wallet2 me-2"></i>Cuentas
                     </a>
-                    <a class="nav-link" href="#"><i class="bi bi-arrow-left-right me-2"></i>Transferencias</a>
+                    <!--a class="nav-link" href="#"><i class="bi bi-arrow-left-right me-2"></i>Transferencias</a>
                     <a class="nav-link" href="#"><i class="bi bi-credit-card me-2"></i>Tarjetas</a>
                     <a class="nav-link" href="#"><i class="bi bi-coin me-2"></i>Pagos</a>
                     <a class="nav-link" href="#"><i class="bi bi-gear me-2"></i>Configuración</a>
-                    <a class="nav-link" href="#"><i class="bi bi-headset me-2"></i>Soporte</a>
+                    <a-- class="nav-link" href="#"><i class="bi bi-headset me-2"></i>Soporte</a-->
                 </nav>
+                <button class="sidebar-logout-btn btn btn-light d-flex"
+                   th:href="@{/logout}"
+                   title="Cerrar sesión"
+                   aria-label="Cerrar sesión">
+
+                    <i class="bi bi-box-arrow-right me-2"></i>
+                    Cerrar Sesión
+                </button>
+
                 <script>
                     (function () {
                         function syncSidebarActive() {

@@ -106,7 +106,7 @@ public class OnboardingController {
 
     @GetMapping("/")
     public String home() {
-        return REDIRECT_ONBOARDING_FIRST_STEP;
+        return "redirect:/login";
     }
 
     @GetMapping(ONBOARDING_BASE_PATH + "/{step}")

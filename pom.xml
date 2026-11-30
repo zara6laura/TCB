@@ -46,6 +46,13 @@
             <version>1.18.38</version>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>mx.babien</groupId>
+            <artifactId>security-toolkit-spring</artifactId>
+            <version>0.0.3-SNAPSHOT</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/libs/security-toolkit-spring-0.0.3-SNAPSHOT.jar</systemPath>
+        </dependency>
     </dependencies>
 
     <build>
