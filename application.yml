@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: TCB
+  config:
+    import: >
+      file:./urlServices.yml
+    
+
+
+
+Login:
+  llave: "6CF395D8CDC2BB4B8B74A597056B1D166BD819D3ADD7916DDEE86F396B73F98C"
+  aplicativo: "EVALUACION"
+  ordenamiento: 1
+  secHash: "%s"
+
+server:
+  servlet:
+    session:
+      timeout: 5m
+      cookie:
+        same-site: lax
+  shutdown: graceful
+
+app:
+  session:
+    inactivity-seconds: 60
+    extend-grace-seconds: 30
+  http:
+    client:
+      connect-timeout: 10s
+      read-timeout: 30s
+      executor-threads: 200
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,threaddump,heapdump
+  metrics:
+    tags:
+      application: ${spring.application.name}
