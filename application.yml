@@ -3,13 +3,14 @@ spring:
     name: TCB
   config:
     import: >
+      optional:file:./application-secrets.yml,
       file:./urlServices.yml
     
 
 
 
 Login:
-  llave: "6CF395D8CDC2BB4B8B74A597056B1D166BD819D3ADD7916DDEE86F396B73F98C"
+  llave: "${LOGIN_DSS_JWT_SECRET:}"
   aplicativo: "EVALUACION"
   ordenamiento: 1
   secHash: "%s"

@@ -1,9 +1,3 @@
-Login:
-  llave: "6CF395D8CDC2BB4B8B74A597056B1D166BD819D3ADD7916DDEE86F396B73F98C"
-  aplicativo: "EVALUACION"
-  ordenamiento: 1
-  secHash: "%s"
-
 urlServicios:
   Login:
     urlLogin: http://172.16.17.7:8290/babien/login/app/perfilesUsuario

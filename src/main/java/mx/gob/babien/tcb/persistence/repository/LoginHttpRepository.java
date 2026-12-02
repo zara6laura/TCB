@@ -49,7 +49,7 @@ public class LoginHttpRepository implements LoginRepository {
             @Value("${login.dss.ipCliente:172.26.6.48}") String loginIpCliente,
             @Value("${Login.ordenamiento:${login.dss.ordenamiento:1}}") Integer loginOrdenamiento,
             @Value("${Login.secHash:%s}") String loginSecHashPattern,
-            @Value("${Login.llave:${login.dss.jwt.secret:638aae773955895e8eccc71a77cb9b39ecb425b86ea9a5369918bcae414c5a5f}}") String jwtSecret,
+            @Value("${Login.llave}") String jwtSecret,
             @Value("${login.dss.jwt.ttlSeconds:300}") Integer jwtTtlSeconds
     ) {
         this.restClient = restClient;
@@ -63,6 +63,9 @@ public class LoginHttpRepository implements LoginRepository {
         this.loginIpCliente = loginIpCliente;
         this.loginOrdenamiento = loginOrdenamiento;
         this.loginSecHashPattern = loginSecHashPattern;
+        if (jwtSecret == null || jwtSecret.isBlank()) {
+            throw new IllegalStateException("La propiedad Login.llave es obligatoria. Configúrala con LOGIN_DSS_JWT_SECRET o en application-secrets.yml.");
+        }
         this.jwtSecret = jwtSecret;
         this.jwtTtlSeconds = jwtTtlSeconds;
     }

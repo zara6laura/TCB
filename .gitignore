@@ -35,5 +35,7 @@ build/
 ### VS Code ###
 .vscode/
 
+application-secrets.yml
+
 ### Mac OS ###
 .DS_Store
