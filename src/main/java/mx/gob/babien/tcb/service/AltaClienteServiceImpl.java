@@ -30,7 +30,7 @@ public class AltaClienteServiceImpl implements AltaClienteService {
         AltaClienteResponseDto response = altaClienteRepository.altaCliente(
                 altaClienteDtoMapper.toServiceRequest(normalizedRequest)
         );
-        LOGGER.info("Respuesta altaCliente: {}", response);
+        LOGGER.info("Alta de cliente procesada correctamente.");
         return response;
     }
 

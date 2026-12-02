@@ -35,7 +35,12 @@ public class ClienteBusquedaServiceImpl implements ClienteBusquedaService {
         ClienteBusquedaRequestDto normalizedRequest = normalize(request);
         Root root = clienteBusquedaRepository.buscarCliente(normalizedRequest);
         ClienteBusquedaResponseDto response = toResponse(root);
-        LOGGER.info("Respuesta buscarCliente: {}", response);
+        LOGGER.info(
+                "Respuesta buscarCliente procesada: estatus={}, codigo={}, clientes={}",
+                response.getEstatus(),
+                response.getCodigo(),
+                response.getClientes() == null ? 0 : response.getClientes().size()
+        );
         return response;
     }
 

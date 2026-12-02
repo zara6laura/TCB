@@ -33,9 +33,9 @@ public class ClienteBusquedaHttpRepository implements ClienteBusquedaRepository 
 
     @Override
     public Root buscarCliente(ClienteBusquedaRequestDto request) {
-        LOGGER.info("Solicitud enviada a BUCTENOM [{}]: {}", urlBuscarCliente, request);
+        LOGGER.info("Solicitud enviada a BUCTENOM [{}]", urlBuscarCliente);
         Root root = postForRoot(request, urlBuscarCliente);
-        LOGGER.info("Respuesta recibida de BUCTENOM [{}]: {}", urlBuscarCliente, root);
+        LOGGER.info("Respuesta recibida de BUCTENOM [{}] con estructura válida", urlBuscarCliente);
         return root;
     }
 
@@ -55,11 +55,11 @@ public class ClienteBusquedaHttpRepository implements ClienteBusquedaRepository 
             return root;
         } catch (HttpClientErrorException | HttpServerErrorException exception) {
             String body = exception.getResponseBodyAsString();
-            LOGGER.warn("Error HTTP {} en [{}]. Body: {}", exception.getStatusCode().value(), url, body);
+            LOGGER.warn("Error HTTP {} en [{}]", exception.getStatusCode().value(), url);
 
             Root parsed = ServiceErrorParser.tryParseRoot(body);
             if (parsed != null) {
-                LOGGER.info("Respuesta de error parseada de BUCTENOM [{}]: {}", url, parsed);
+                LOGGER.info("Respuesta de error parseada de BUCTENOM [{}]", url);
                 return parsed;
             }
 

@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
@@ -203,6 +204,14 @@ class OnboardingControllerTest {
                 .andExpect(model().attribute("step", 5))
                 .andExpect(model().attribute("accountLookupError", true))
                 .andExpect(model().attribute("accountClientLookupMessage", "La Id. Interna contiene datos inválidos."));
+    }
+
+    @Test
+    void shouldRejectAltaClienteFormWhenSubmissionTokenIsMissing() throws Exception {
+        mockMvc.perform(post("/onboarding/altacliente"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/onboarding/4"))
+                .andExpect(flash().attributeExists("altaClienteError"));
     }
 
     @Test

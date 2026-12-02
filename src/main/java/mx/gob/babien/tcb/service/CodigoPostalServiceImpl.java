@@ -45,7 +45,11 @@ public class CodigoPostalServiceImpl implements CodigoPostalService {
 
         DatosDto datos = respuesta.getDatos();
         result.setRegistros(datos == null ? List.of() : resolveRegistros(datos));
-        LOGGER.info("Respuesta codigoPostal: {}", result);
+        LOGGER.info(
+                "Respuesta codigoPostal procesada: estatus={}, registros={}",
+                result.getEstatus(),
+                result.getRegistros() == null ? 0 : result.getRegistros().size()
+        );
         return result;
     }
 

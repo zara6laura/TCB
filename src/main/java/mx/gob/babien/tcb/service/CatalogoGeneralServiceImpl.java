@@ -43,7 +43,11 @@ public class CatalogoGeneralServiceImpl implements CatalogoGeneralService {
 
         DatosDto datos = respuesta.getDatos();
         result.setRegistros(datos == null ? List.of() : resolveRegistros(datos));
-        LOGGER.info("Respuesta catalogoGeneral: {}", result);
+        LOGGER.info(
+                "Respuesta catalogoGeneral procesada: estatus={}, registros={}",
+                result.getEstatus(),
+                result.getRegistros() == null ? 0 : result.getRegistros().size()
+        );
         return result;
     }
 

@@ -16,20 +16,26 @@ import mx.gob.babien.tcb.dto.login.LoginPerfilDto;
 import mx.gob.babien.tcb.dto.login.LoginResponseDssDto;
 import mx.gob.babien.tcb.dto.login.LoginRespuestaDssDto;
 import mx.gob.babien.tcb.exception.LoginException;
+import mx.gob.babien.tcb.security.LoginCredentialVault;
 import mx.gob.babien.tcb.service.LoginService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(LoginController.class)
+@Import(LoginCredentialVault.class)
 class LoginControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
     @MockBean
     private LoginService loginService;
+
+    @Autowired
+    private LoginCredentialVault credentialVault;
 
     @Test
     void shouldRenderLoginView() throws Exception {
@@ -59,11 +65,12 @@ class LoginControllerTest {
     void shouldRenderMenuErrorWhenInvalidProfileOnPostUsuario() throws Exception {
         given(loginService.consumirPerfilesMenu(anyInt(), anyString(), anyString()))
                 .willThrow(new LoginException("PERFIL_INVALIDO", "Debes seleccionar un perfil válido."));
+        String credentialRef = credentialVault.store("usuario.demo", "pass1234");
 
         mockMvc.perform(post("/usuario")
                         .param("perfil", "0")
                         .sessionAttr("usuario", "usuario.demo")
-                        .sessionAttr("contrasenia", "pass1234"))
+                        .sessionAttr("authCredentialRef", credentialRef))
                 .andExpect(status().isOk())
                 .andExpect(view().name("menu"))
                 .andExpect(model().attributeExists("error"));
@@ -77,11 +84,12 @@ class LoginControllerTest {
         respuesta.setDatos(datos);
         LoginResponseDssDto serviceResponse = new LoginResponseDssDto("", respuesta);
         given(loginService.consumirPerfilesMenu(anyInt(), anyString(), anyString())).willReturn(serviceResponse);
+        String credentialRef = credentialVault.store("usuario.demo", "pass1234");
 
         mockMvc.perform(post("/usuario")
                         .param("perfil", "1")
                         .sessionAttr("usuario", "usuario.demo")
-                        .sessionAttr("contrasenia", "pass1234"))
+                        .sessionAttr("authCredentialRef", credentialRef))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/onboarding/1"));
     }

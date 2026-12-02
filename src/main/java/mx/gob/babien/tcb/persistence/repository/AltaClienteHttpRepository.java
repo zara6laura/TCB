@@ -37,9 +37,9 @@ public class AltaClienteHttpRepository implements AltaClienteRepository {
 
     @Override
     public AltaClienteResponseDto altaCliente(AltaClienteRequestDto request) {
-        LOGGER.info("Solicitud enviada a altaCliente [{}]: {}", urlAltaCliente, request);
+        LOGGER.info("Solicitud enviada a altaCliente [{}]", urlAltaCliente);
         Root root = postForRoot(request, urlAltaCliente);
-        LOGGER.info("Respuesta recibida de altaCliente [{}]: {}", urlAltaCliente, root);
+        LOGGER.info("Respuesta recibida de altaCliente [{}] con estructura válida", urlAltaCliente);
         return resolveAltaClienteResponse(root);
     }
 
@@ -59,11 +59,11 @@ public class AltaClienteHttpRepository implements AltaClienteRepository {
             return root;
         } catch (HttpClientErrorException | HttpServerErrorException exception) {
             String body = exception.getResponseBodyAsString();
-            LOGGER.warn("Error HTTP {} en [{}]. Body: {}", exception.getStatusCode().value(), url, body);
+            LOGGER.warn("Error HTTP {} en [{}]", exception.getStatusCode().value(), url);
 
             Root parsed = ServiceErrorParser.tryParseRoot(body);
             if (parsed != null) {
-                LOGGER.info("Respuesta de error parseada de altaCliente [{}]: {}", url, parsed);
+                LOGGER.info("Respuesta de error parseada de altaCliente [{}]", url);
                 return parsed;
             }
 

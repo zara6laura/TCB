@@ -1,6 +1,7 @@
 package mx.gob.babien.tcb.persistence.repository;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
 import mx.babien.security.hash.SecHashService;
@@ -94,7 +95,7 @@ public class LoginHttpRepository implements LoginRepository {
 
     private LoginResponseDssDto post(String operation, String url, Map<String, Object> body, String bearerToken) {
         try {
-            LOGGER.info("DSS [{}] request -> url=[{}] payload={}", operation, url, maskSensitiveFields(body));
+            LOGGER.info("DSS [{}] request -> url=[{}]", operation, url);
             LoginResponseDssDto response = restClient.post()
                     .uri(url)
                     .contentType(MediaType.APPLICATION_JSON)
@@ -105,7 +106,7 @@ public class LoginHttpRepository implements LoginRepository {
             if (response == null) {
                 throw new ServiceIntegrationException("Respuesta vacía del servicio de autenticación.");
             }
-            LOGGER.info("DSS [{}] response <- {}", operation, response);
+            LOGGER.info("DSS [{}] response recibida correctamente", operation);
             return response;
         } catch (ResourceAccessException exception) {
             LOGGER.error("DSS [{}] sin conexión [{}]: {}", operation, url, exception.getMessage());
@@ -114,17 +115,6 @@ public class LoginHttpRepository implements LoginRepository {
             LOGGER.error("DSS [{}] error consumiendo [{}]: {}", operation, url, exception.getMessage(), exception);
             throw new ServiceIntegrationException(DEFAULT_ERROR_MESSAGE, exception);
         }
-    }
-
-    private Map<String, Object> maskSensitiveFields(Map<String, Object> body) {
-        if (body == null || body.isEmpty()) {
-            return body;
-        }
-        java.util.HashMap<String, Object> masked = new java.util.HashMap<>(body);
-        if (masked.containsKey("contrasenia")) {
-            masked.put("contrasenia", "******");
-        }
-        return masked;
     }
 
     private Map<String, Object> buildPerfilesUsuarioPayload() {
@@ -151,7 +141,7 @@ public class LoginHttpRepository implements LoginRepository {
             );
         } catch (ServiceIntegrationException exception) {
             throw exception;
-        } catch (Exception exception) {
+        } catch (JsonProcessingException | IllegalArgumentException exception) {
             throw new ServiceIntegrationException("Error al construir request de perfilesUsuario con librería de seguridad.", exception);
         }
     }
@@ -169,7 +159,7 @@ public class LoginHttpRepository implements LoginRepository {
     private String buildBearerToken(String usuario, String contrasenia) {
         try {
             return jwtHelper.generarJwtToken(usuario, contrasenia, jwtSecret, jwtTtlSeconds);
-        } catch (Exception exception) {
+        } catch (IllegalArgumentException exception) {
             throw new ServiceIntegrationException("No fue posible generar el Bearer token para los servicios de login.", exception);
         }
     }

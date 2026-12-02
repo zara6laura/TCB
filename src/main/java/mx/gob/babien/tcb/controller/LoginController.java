@@ -13,6 +13,7 @@ import mx.gob.babien.tcb.dto.request.LoginFormDto;
 import mx.gob.babien.tcb.dto.request.PerfilSelectionFormDto;
 import mx.gob.babien.tcb.exception.LoginException;
 import mx.gob.babien.tcb.exception.ServiceIntegrationException;
+import mx.gob.babien.tcb.security.LoginCredentialVault;
 import mx.gob.babien.tcb.service.LoginService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,8 +33,10 @@ import org.springframework.web.bind.WebDataBinder;
 @Controller
 public class LoginController {
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginController.class);
+    private static final String CREDENTIAL_REF_SESSION_KEY = "authCredentialRef";
 
     private final LoginService loginService;
+    private final LoginCredentialVault credentialVault;
 
     @Value("${server.servlet.session.timeout:5m}")
     private Duration configuredSessionTimeout;
@@ -41,8 +44,9 @@ public class LoginController {
     @Value("${urlPages.Login.redirect.urlPostUserSuccess:/onboarding/1}")
     private String postUserSuccessRedirect;
 
-    public LoginController(LoginService loginService) {
+    public LoginController(LoginService loginService, LoginCredentialVault credentialVault) {
         this.loginService = loginService;
+        this.credentialVault = credentialVault;
     }
 
     @InitBinder("loginForm")
@@ -129,8 +133,8 @@ public class LoginController {
 
             HttpSession session = request.getSession();
             session.setMaxInactiveInterval(resolveSessionMaxInactiveSeconds());
-            session.setAttribute("usuario", usuario.trim());
-            session.setAttribute("contrasenia", contrasenia);
+            session.setAttribute("usuario", usuario);
+            session.setAttribute(CREDENTIAL_REF_SESSION_KEY, credentialVault.store(usuario, contrasenia));
             session.setAttribute("expediente", String.valueOf(respuesta.getExpediente()));
             session.setAttribute("evaluado", String.valueOf(respuesta.getExpediente()));
             session.setAttribute("perfiles", datos.getPerfil());
@@ -174,8 +178,9 @@ public class LoginController {
         }
 
         String usuario = (String) session.getAttribute("usuario");
-        String contrasenia = (String) session.getAttribute("contrasenia");
-        if (usuario == null || contrasenia == null) {
+        String credentialRef = (String) session.getAttribute(CREDENTIAL_REF_SESSION_KEY);
+        LoginCredentialVault.Credentials credentials = credentialVault.resolve(credentialRef);
+        if (usuario == null || credentials == null) {
             session.invalidate();
             return "redirect:/login?sessionError=SESION_EXPIRADA";
         }
@@ -189,7 +194,7 @@ public class LoginController {
                 return "menu";
             }
             Integer perfil = perfilSelectionForm.getPerfil();
-            LoginResponseDssDto response = loginService.consumirPerfilesMenu(perfil, usuario, contrasenia);
+            LoginResponseDssDto response = loginService.consumirPerfilesMenu(perfil, credentials.usuario(), credentials.contrasenia());
             if (isErrorResponse(response)) {
                 model.addAttribute("error", safeMessage(response.getMensaje(), "No fue posible cargar el menú para el perfil seleccionado."));
                 model.addAttribute("errorTitulo", "Error de perfil");
@@ -209,6 +214,7 @@ public class LoginController {
             model.addAttribute("errorIcono", "bi-person-exclamation");
             return "menu";
         } catch (ServiceIntegrationException exception) {
+            credentialVault.invalidate(credentialRef);
             session.invalidate();
             return "redirect:/login?sessionError=NETWORK_ERROR";
         }
@@ -247,14 +253,16 @@ public class LoginController {
             return;
         }
         String usuario = (String) session.getAttribute("usuario");
-        String contrasenia = (String) session.getAttribute("contrasenia");
+        String credentialRef = (String) session.getAttribute(CREDENTIAL_REF_SESSION_KEY);
+        LoginCredentialVault.Credentials credentials = credentialVault.resolve(credentialRef);
+        credentialVault.invalidate(credentialRef);
         session.invalidate();
-        if (usuario == null || contrasenia == null) {
+        if (usuario == null || credentials == null) {
             return;
         }
         try {
-            loginService.cerrarSesion(usuario, contrasenia);
-        } catch (RuntimeException exception) {
+            loginService.cerrarSesion(credentials.usuario(), credentials.contrasenia());
+        } catch (ServiceIntegrationException | LoginException exception) {
             LOGGER.warn("No fue posible cerrar sesión en DSS para usuario {}: {}", usuario, exception.getMessage());
         }
     }

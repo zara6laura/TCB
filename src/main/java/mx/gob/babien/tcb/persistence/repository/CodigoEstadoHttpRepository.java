@@ -34,7 +34,7 @@ public class CodigoEstadoHttpRepository implements CodigoEstadoRepository {
     @Override
     public CodigoEstadoRootDto consumirCodigoEstado(CodigoEstadoRequestDto request) {
         try {
-            LOGGER.info("Solicitud enviada a código estado [{}]: {}", urlCodigoEstado, request);
+            LOGGER.info("Solicitud enviada a código estado [{}]", urlCodigoEstado);
             CodigoEstadoRootDto root = restClient.post()
                     .uri(urlCodigoEstado)
                     .contentType(MediaType.APPLICATION_JSON)
@@ -46,15 +46,10 @@ public class CodigoEstadoHttpRepository implements CodigoEstadoRepository {
                 LOGGER.error("Respuesta nula o sin estructura en [{}]", urlCodigoEstado);
                 throw new ServiceIntegrationException("Respuesta inválida del servicio externo.");
             }
-            LOGGER.info("Respuesta recibida de código estado [{}]: {}", urlCodigoEstado, root);
+            LOGGER.info("Respuesta recibida de código estado [{}] con estructura válida", urlCodigoEstado);
             return root;
         } catch (HttpClientErrorException | HttpServerErrorException exception) {
-            LOGGER.warn(
-                    "Error HTTP {} en [{}]. Body: {}",
-                    exception.getStatusCode().value(),
-                    urlCodigoEstado,
-                    exception.getResponseBodyAsString()
-            );
+            LOGGER.warn("Error HTTP {} en [{}]", exception.getStatusCode().value(), urlCodigoEstado);
             throw new ServiceIntegrationException("Error HTTP al consumir el servicio de código de estado.", exception);
         } catch (ResourceAccessException exception) {
             LOGGER.error("Sin conexión al servicio [{}]: {}", urlCodigoEstado, exception.getMessage());
