@@ -145,6 +145,16 @@ class OnboardingControllerTest {
     }
 
     @Test
+    void shouldShowValidationMessageWhenIdInternaHasInvalidCharactersInAperturaCuentaDetallePostBack() throws Exception {
+        mockMvc.perform(post("/onboarding/apertura-cuenta/detalle/buscar")
+                        .param("idCte", "00102019<>25"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("apertura-cuenta-detalle"))
+                .andExpect(model().attribute("accountLookupError", true))
+                .andExpect(model().attribute("accountClientLookupMessage", "La Id. Interna contiene datos inválidos."));
+    }
+
+    @Test
     void shouldLookupClientInOnboardingStepFiveUsingPostBack() throws Exception {
         ClienteEncontradoDto cliente = new ClienteEncontradoDto();
         cliente.setNombre("JOSEFINA");
@@ -182,6 +192,17 @@ class OnboardingControllerTest {
                 .andExpect(model().attribute("accountTitular", ""))
                 .andExpect(model().attribute("accountCurp", ""))
                 .andExpect(model().attribute("accountLookupError", true));
+    }
+
+    @Test
+    void shouldShowValidationMessageWhenIdInternaHasInvalidCharactersInOnboardingStepFivePostBack() throws Exception {
+        mockMvc.perform(post("/onboarding/5/buscar")
+                        .param("idCte", "00102019<>25"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("onboarding"))
+                .andExpect(model().attribute("step", 5))
+                .andExpect(model().attribute("accountLookupError", true))
+                .andExpect(model().attribute("accountClientLookupMessage", "La Id. Interna contiene datos inválidos."));
     }
 
     @Test

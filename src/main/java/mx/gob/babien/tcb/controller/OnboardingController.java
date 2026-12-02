@@ -2,13 +2,16 @@ package mx.gob.babien.tcb.controller;
 
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import mx.gob.babien.tcb.catalog.CountryCatalog;
 import mx.gob.babien.tcb.catalog.FiscalRegimeCatalog;
+import mx.gob.babien.tcb.dto.request.ClienteLookupFormDto;
 import mx.gob.babien.tcb.exception.BadRequestException;
 import mx.gob.babien.tcb.exception.ServiceIntegrationException;
 import mx.gob.babien.tcb.model.CurpData;
@@ -38,12 +41,14 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -72,7 +77,9 @@ public class OnboardingController {
     private static final String GENERIC_INTEGRATION_ERROR = "No fue posible completar la operación en este momento.";
     private static final String REDIRECT_ONBOARDING_FIRST_STEP = "redirect:" + ONBOARDING_BASE_PATH + "/1";
     private static final String REDIRECT_DOCUMENTS_STEP = "redirect:" + ONBOARDING_BASE_PATH + "/" + DOCUMENTS_STEP;
+    private static final String REDIRECT_CONFIRMATION_STEP = "redirect:" + ONBOARDING_BASE_PATH + "/" + CONFIRMATION_STEP;
     private static final String VIEW_ONBOARDING = "onboarding";
+    private static final String ALTA_CLIENTE_TOKEN_SESSION_KEY = "altaClienteSubmissionToken";
     private static final List<String> STEP_LABELS = List.of(
             "Datos Cliente",
             "PLD",
@@ -104,6 +111,16 @@ public class OnboardingController {
         this.codigoPostalService = codigoPostalService;
     }
 
+    @InitBinder("clienteLookupForm")
+    void bindClienteLookupForm(WebDataBinder binder) {
+        binder.setAllowedFields("idCte", "tipo");
+    }
+
+    @ModelAttribute("clienteLookupForm")
+    ClienteLookupFormDto clienteLookupForm() {
+        return new ClienteLookupFormDto();
+    }
+
     @GetMapping("/")
     public String home() {
         return "redirect:/login";
@@ -113,6 +130,7 @@ public class OnboardingController {
     public String onboarding(
             @PathVariable int step,
             @RequestParam(name = "curp", required = false) String curp,
+            HttpServletRequest request,
             Model model
     ) {
         if (isStepOutOfRange(step)) {
@@ -122,6 +140,7 @@ public class OnboardingController {
         addOnboardingModelAttributes(step, model);
         addCurpModelAttributes(curp, model);
         model.addAttribute("cliente", buildClienteForOnboarding());
+        model.addAttribute("altaClienteSubmissionToken", ensureAltaClienteSubmissionToken(request.getSession(true)));
         addAccountActivationModel(model, DEFAULT_ACCOUNT_TYPE, "", "", "", getTodayDate(), "", false);
         return VIEW_ONBOARDING;
     }
@@ -133,16 +152,32 @@ public class OnboardingController {
 
     @PostMapping(ONBOARDING_BASE_PATH + "/5/buscar")
     public String buscarClienteOnboardingStepFive(
-            @RequestParam(name = "idCte", required = false) String idCte,
-            @RequestParam(name = "tipo", defaultValue = DEFAULT_ACCOUNT_TYPE) String tipo,
+            @Valid @ModelAttribute("clienteLookupForm") ClienteLookupFormDto lookupForm,
+            BindingResult bindingResult,
+            HttpServletRequest request,
             Model model
     ) {
         addOnboardingModelAttributes(ACCOUNT_ACTIVATION_STEP, model);
         addCurpModelAttributes(null, model);
         model.addAttribute("cliente", buildClienteForOnboarding());
+        model.addAttribute("altaClienteSubmissionToken", ensureAltaClienteSubmissionToken(request.getSession(true)));
 
-        String resolvedTipoCuenta = resolveAllowedAccountType(tipo);
-        String normalizedIdCte = normalizeLookupValue(idCte);
+        if (bindingResult.hasErrors()) {
+            addAccountActivationModel(
+                    model,
+                    DEFAULT_ACCOUNT_TYPE,
+                    "",
+                    "",
+                    "",
+                    getTodayDate(),
+                    "La Id. Interna contiene datos inválidos.",
+                    true
+            );
+            return VIEW_ONBOARDING;
+        }
+
+        String resolvedTipoCuenta = resolveAllowedAccountType(lookupForm.getTipo());
+        String normalizedIdCte = normalizeLookupValue(lookupForm.getIdCte());
         String todayDate = getTodayDate();
 
         if (normalizedIdCte.isBlank()) {
@@ -281,6 +316,11 @@ public class OnboardingController {
             HttpServletRequest httpRequest,
             RedirectAttributes redirectAttributes
     ) {
+        if (!consumeAltaClienteSubmissionToken(httpRequest.getSession(true), httpRequest.getParameter("submissionToken"))) {
+            redirectAttributes.addFlashAttribute("altaClienteError", "El formulario ya fue procesado o expiró. Vuelve a intentarlo.");
+            return REDIRECT_CONFIRMATION_STEP;
+        }
+
         Set<String> fuentesIngreso = resolveMultiValues(httpRequest, "fuenteIngresos");
         Set<String> usosCuenta = resolveMultiValues(httpRequest, "usoCuenta");
         request.setFteingrSueldos(fuentesIngreso.contains("sueldos") ? "S" : " ");
@@ -311,7 +351,7 @@ public class OnboardingController {
                     .orElse("Solicitud inválida.");
             LOGGER.warn("Solicitud inválida desde onboarding: {}", message);
             redirectAttributes.addFlashAttribute("altaClienteError", message);
-            return "redirect:" + ONBOARDING_BASE_PATH + "/" + CONFIRMATION_STEP;
+            return REDIRECT_CONFIRMATION_STEP;
         }
 
         try {
@@ -329,7 +369,7 @@ public class OnboardingController {
             redirectAttributes.addFlashAttribute("altaClienteError", GENERIC_INTEGRATION_ERROR);
         }
 
-        return "redirect:" + ONBOARDING_BASE_PATH + "/" + CONFIRMATION_STEP;
+        return REDIRECT_CONFIRMATION_STEP;
     }
 
     private void addOnboardingModelAttributes(int step, Model model) {
@@ -550,6 +590,28 @@ public class OnboardingController {
 
     private static String defaultMessage(String message) {
         return message == null ? "Solicitud inválida." : message;
+    }
+
+    private String ensureAltaClienteSubmissionToken(HttpSession session) {
+        Object existing = session.getAttribute(ALTA_CLIENTE_TOKEN_SESSION_KEY);
+        if (existing instanceof String token && !token.isBlank()) {
+            return token;
+        }
+        String createdToken = UUID.randomUUID().toString();
+        session.setAttribute(ALTA_CLIENTE_TOKEN_SESSION_KEY, createdToken);
+        return createdToken;
+    }
+
+    private boolean consumeAltaClienteSubmissionToken(HttpSession session, String submittedToken) {
+        if (submittedToken == null || submittedToken.isBlank()) {
+            return false;
+        }
+        Object current = session.getAttribute(ALTA_CLIENTE_TOKEN_SESSION_KEY);
+        if (!(current instanceof String currentToken) || !submittedToken.equals(currentToken)) {
+            return false;
+        }
+        session.setAttribute(ALTA_CLIENTE_TOKEN_SESSION_KEY, UUID.randomUUID().toString());
+        return true;
     }
 
     private boolean isChecked(HttpServletRequest request, String fieldName) {

@@ -1,5 +1,6 @@
 package mx.gob.babien.tcb.controller;
 
+import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -8,6 +9,8 @@ import java.util.Locale;
 import mx.gob.babien.tcb.dto.login.LoginDatosDssDto;
 import mx.gob.babien.tcb.dto.login.LoginResponseDssDto;
 import mx.gob.babien.tcb.dto.login.LoginRespuestaDssDto;
+import mx.gob.babien.tcb.dto.request.LoginFormDto;
+import mx.gob.babien.tcb.dto.request.PerfilSelectionFormDto;
 import mx.gob.babien.tcb.exception.LoginException;
 import mx.gob.babien.tcb.exception.ServiceIntegrationException;
 import mx.gob.babien.tcb.service.LoginService;
@@ -18,9 +21,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 
 @Controller
 public class LoginController {
@@ -36,6 +43,26 @@ public class LoginController {
 
     public LoginController(LoginService loginService) {
         this.loginService = loginService;
+    }
+
+    @InitBinder("loginForm")
+    void bindLoginForm(WebDataBinder binder) {
+        binder.setAllowedFields("usuario", "contrasenia");
+    }
+
+    @InitBinder("perfilSelectionForm")
+    void bindPerfilSelectionForm(WebDataBinder binder) {
+        binder.setAllowedFields("perfil");
+    }
+
+    @ModelAttribute("loginForm")
+    LoginFormDto loginForm() {
+        return new LoginFormDto();
+    }
+
+    @ModelAttribute("perfilSelectionForm")
+    PerfilSelectionFormDto perfilSelectionForm() {
+        return new PerfilSelectionFormDto();
     }
 
     @GetMapping("${urlPages.Login.views.urlViewLogin:/login}")
@@ -60,14 +87,26 @@ public class LoginController {
 
     @PostMapping("${urlPages.Login.post.urlPostLogin:/login/validar}")
     public String validarLogin(
-            @RequestParam String usuario,
-            @RequestParam String contrasenia,
+            @Valid @ModelAttribute("loginForm") LoginFormDto loginForm,
+            BindingResult bindingResult,
             HttpServletRequest request,
             Model model
     ) {
         try {
-            validarUsuario(usuario);
-            validarContrasenia(contrasenia);
+            if (bindingResult.hasErrors()) {
+                String validationError = bindingResult.getFieldErrors().stream()
+                        .findFirst()
+                        .map(error -> error.getDefaultMessage() == null ? "Solicitud inválida." : error.getDefaultMessage())
+                        .orElse("Solicitud inválida.");
+                model.addAttribute("error", validationError);
+                model.addAttribute("errorTitulo", "Error de validación");
+                model.addAttribute("errorCategoria", "parametros");
+                model.addAttribute("errorIcono", "bi-exclamation-circle-fill");
+                return "login";
+            }
+
+            String usuario = loginForm.getUsuario().trim();
+            String contrasenia = loginForm.getContrasenia();
             LoginResponseDssDto response = loginService.consumirPerfilesUsuario(usuario, contrasenia);
 
             if (isErrorResponse(response)) {
@@ -123,7 +162,12 @@ public class LoginController {
     }
 
     @PostMapping("${urlPages.Login.post.urlPostUser:/usuario}")
-    public String validarMenu(@RequestParam Integer perfil, HttpServletRequest request, Model model) {
+    public String validarMenu(
+            @Valid @ModelAttribute("perfilSelectionForm") PerfilSelectionFormDto perfilSelectionForm,
+            BindingResult bindingResult,
+            HttpServletRequest request,
+            Model model
+    ) {
         HttpSession session = request.getSession(false);
         if (session == null) {
             return "redirect:/login?sessionError=SESION_EXPIRADA";
@@ -137,6 +181,14 @@ public class LoginController {
         }
 
         try {
+            if (bindingResult.hasErrors()) {
+                model.addAttribute("error", "Debes seleccionar un perfil válido.");
+                model.addAttribute("errorTitulo", "Perfil inválido");
+                model.addAttribute("errorCategoria", "parametros");
+                model.addAttribute("errorIcono", "bi-person-exclamation");
+                return "menu";
+            }
+            Integer perfil = perfilSelectionForm.getPerfil();
             LoginResponseDssDto response = loginService.consumirPerfilesMenu(perfil, usuario, contrasenia);
             if (isErrorResponse(response)) {
                 model.addAttribute("error", safeMessage(response.getMensaje(), "No fue posible cargar el menú para el perfil seleccionado."));
@@ -204,28 +256,6 @@ public class LoginController {
             loginService.cerrarSesion(usuario, contrasenia);
         } catch (RuntimeException exception) {
             LOGGER.warn("No fue posible cerrar sesión en DSS para usuario {}: {}", usuario, exception.getMessage());
-        }
-    }
-
-    private void validarUsuario(String usuario) {
-        if (usuario == null || usuario.isBlank()) {
-            throw new LoginException("USUARIO_REQUERIDO", "El usuario es obligatorio.");
-        }
-        String trimmed = usuario.trim();
-        if (trimmed.length() < 3 || trimmed.length() > 50) {
-            throw new LoginException("USUARIO_LONGITUD", "El usuario debe tener entre 3 y 50 caracteres.");
-        }
-        if (!trimmed.matches("^[a-zA-Z0-9._-]+$")) {
-            throw new LoginException("USUARIO_FORMATO", "El usuario solo permite letras, números, punto, guion y guion bajo.");
-        }
-    }
-
-    private void validarContrasenia(String contrasenia) {
-        if (contrasenia == null || contrasenia.isBlank()) {
-            throw new LoginException("CONTRASENA_REQUERIDA", "La contraseña es obligatoria.");
-        }
-        if (contrasenia.length() < 6 || contrasenia.length() > 100) {
-            throw new LoginException("CONTRASENA_LONGITUD", "La contraseña debe tener entre 6 y 100 caracteres.");
         }
     }
 

@@ -368,6 +368,7 @@
 
                         <div th:switch="${step}">
                             <form th:action="@{/onboarding/altacliente}" th:object="${cliente}" method="post">
+                                <input type="hidden" name="submissionToken" th:value="${altaClienteSubmissionToken}">
                         <div th:case="1">
                             <h5 class="ti mb-1">Cliente</h5>
                             <br>
@@ -1015,7 +1016,7 @@
                                                 </div>
                                                 <div class="col-12 col-md-2">
                                                     <label class="form-label fw-bold mb-1"><span class="text-danger">*</span>Id. Interna:</label>
-                                                    <input name="idCte" class="form-control form-control-sm" type="text" th:value="${accountIdInterna}">
+                                                    <input name="idCte" class="form-control form-control-sm" type="text" th:value="${accountIdInterna}" maxlength="30" pattern="^[a-zA-Z0-9._\\-\\s]*$">
                                                 </div>
 
                                                 <div class="col-12 col-md-2">

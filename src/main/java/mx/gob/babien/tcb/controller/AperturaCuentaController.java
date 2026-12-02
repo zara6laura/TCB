@@ -1,9 +1,11 @@
 package mx.gob.babien.tcb.controller;
 
+import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Set;
+import mx.gob.babien.tcb.dto.request.ClienteLookupFormDto;
 import mx.gob.babien.tcb.dto.request.ClienteBusquedaRequestDto;
 import mx.gob.babien.tcb.dto.response.ClienteBusquedaResponseDto;
 import mx.gob.babien.tcb.dto.response.ClienteEncontradoDto;
@@ -13,8 +15,12 @@ import mx.gob.babien.tcb.service.ClienteBusquedaService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 
 @Controller
 public class AperturaCuentaController {
@@ -38,6 +44,16 @@ public class AperturaCuentaController {
 
     public AperturaCuentaController(ClienteBusquedaService clienteBusquedaService) {
         this.clienteBusquedaService = clienteBusquedaService;
+    }
+
+    @InitBinder("clienteLookupForm")
+    void bindClienteLookupForm(WebDataBinder binder) {
+        binder.setAllowedFields("idCte", "tipo");
+    }
+
+    @ModelAttribute("clienteLookupForm")
+    ClienteLookupFormDto clienteLookupForm() {
+        return new ClienteLookupFormDto();
     }
 
     @GetMapping(APERTURA_CUENTA_PATH)
@@ -65,12 +81,26 @@ public class AperturaCuentaController {
 
     @PostMapping(APERTURA_CUENTA_PATH + "/detalle/buscar")
     public String buscarClienteDetalle(
-            @RequestParam(name = "idCte", required = false) String idCte,
-            @RequestParam(name = "tipo", defaultValue = DEFAULT_ACCOUNT_TYPE) String tipo,
+            @Valid @ModelAttribute("clienteLookupForm") ClienteLookupFormDto lookupForm,
+            BindingResult bindingResult,
             Model model
     ) {
-        String resolvedTipoCuenta = resolveAllowedAccountType(tipo);
-        String normalizedIdCte = normalizeValue(idCte);
+        if (bindingResult.hasErrors()) {
+            addDetalleModel(
+                    model,
+                    DEFAULT_ACCOUNT_TYPE,
+                    "",
+                    "",
+                    "",
+                    getTodayDate(),
+                    "La Id. Interna contiene datos inválidos.",
+                    true
+            );
+            return VIEW_APERTURA_CUENTA_DETALLE;
+        }
+
+        String resolvedTipoCuenta = resolveAllowedAccountType(lookupForm.getTipo());
+        String normalizedIdCte = normalizeValue(lookupForm.getIdCte());
         String todayDate = getTodayDate();
 
         if (normalizedIdCte.isBlank()) {
