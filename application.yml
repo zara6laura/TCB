@@ -27,11 +27,18 @@ app:
   session:
     inactivity-seconds: 60
     extend-grace-seconds: 30
+  security:
+    session-crypto-secret: "${LOGIN_SESSION_CRYPTO_SECRET:}"
   http:
     client:
       connect-timeout: 10s
       read-timeout: 30s
       executor-threads: 200
+
+login:
+  session:
+    crypto:
+      secret: "${app.security.session-crypto-secret:}"
 
 management:
   endpoint:

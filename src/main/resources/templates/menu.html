@@ -180,6 +180,7 @@
     </div>
 
     <form id="menuForm" th:action="@{/usuario}" method="post" novalidate>
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <div class="form-group">
             <label for="perfilButton">
                 <i class="bi bi-person"></i>

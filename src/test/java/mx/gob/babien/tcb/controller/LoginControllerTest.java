@@ -5,12 +5,14 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import java.util.List;
+import mx.gob.babien.tcb.config.SecurityConfig;
 import mx.gob.babien.tcb.dto.login.LoginDatosDssDto;
 import mx.gob.babien.tcb.dto.login.LoginPerfilDto;
 import mx.gob.babien.tcb.dto.login.LoginResponseDssDto;
@@ -26,7 +28,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(LoginController.class)
-@Import(LoginCredentialVault.class)
+@Import({LoginCredentialVault.class, SecurityConfig.class})
 class LoginControllerTest {
     @Autowired
     private MockMvc mockMvc;
@@ -55,6 +57,7 @@ class LoginControllerTest {
         given(loginService.consumirPerfilesUsuario(anyString(), anyString())).willReturn(serviceResponse);
 
         mockMvc.perform(post("/login/validar")
+                        .with(csrf())
                         .param("usuario", "usuario.demo")
                         .param("contrasenia", "pass1234"))
                 .andExpect(status().is3xxRedirection())
@@ -68,6 +71,7 @@ class LoginControllerTest {
         String credentialRef = credentialVault.store("usuario.demo", "pass1234");
 
         mockMvc.perform(post("/usuario")
+                        .with(csrf())
                         .param("perfil", "0")
                         .sessionAttr("usuario", "usuario.demo")
                         .sessionAttr("authCredentialRef", credentialRef))
@@ -87,6 +91,7 @@ class LoginControllerTest {
         String credentialRef = credentialVault.store("usuario.demo", "pass1234");
 
         mockMvc.perform(post("/usuario")
+                        .with(csrf())
                         .param("perfil", "1")
                         .sessionAttr("usuario", "usuario.demo")
                         .sessionAttr("authCredentialRef", credentialRef))

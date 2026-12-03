@@ -32,6 +32,7 @@ public class CspNonceFilter extends OncePerRequestFilter {
         return !(
                 path.startsWith("/login")
                         || path.startsWith("/usuario")
+                        || path.startsWith("/onboarding")
                         || path.startsWith("/logout")
                         || path.startsWith("/session/keepalive")
         );

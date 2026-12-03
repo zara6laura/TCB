@@ -2,6 +2,7 @@ package mx.gob.babien.tcb.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -18,6 +19,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
+import mx.gob.babien.tcb.config.SecurityConfig;
 import mx.gob.babien.tcb.dto.response.AltaClienteResponseDto;
 import mx.gob.babien.tcb.dto.response.CatalogoGeneralResponseDto;
 import mx.gob.babien.tcb.dto.response.CatalogoRegistroDto;
@@ -38,7 +40,7 @@ import java.util.List;
         OnboardingController.class,
         AperturaCuentaController.class
 })
-@Import(CurpUtils.class)
+@Import({CurpUtils.class, SecurityConfig.class})
 class OnboardingControllerTest {
 
     @Autowired
@@ -121,6 +123,7 @@ class OnboardingControllerTest {
         given(clienteBusquedaService.buscarCliente(any())).willReturn(response);
 
         mockMvc.perform(post("/onboarding/apertura-cuenta/detalle/buscar")
+                        .with(csrf())
                         .param("idCte", "0010201925")
                         .param("tipo", "CUENTA FÁCIL BIENESTAR"))
                 .andExpect(status().isOk())
@@ -136,6 +139,7 @@ class OnboardingControllerTest {
     @Test
     void shouldShowValidationMessageWhenIdInternaIsMissingInAperturaCuentaDetallePostBack() throws Exception {
         mockMvc.perform(post("/onboarding/apertura-cuenta/detalle/buscar")
+                        .with(csrf())
                         .param("idCte", " "))
                 .andExpect(status().isOk())
                 .andExpect(view().name("apertura-cuenta-detalle"))
@@ -148,6 +152,7 @@ class OnboardingControllerTest {
     @Test
     void shouldShowValidationMessageWhenIdInternaHasInvalidCharactersInAperturaCuentaDetallePostBack() throws Exception {
         mockMvc.perform(post("/onboarding/apertura-cuenta/detalle/buscar")
+                        .with(csrf())
                         .param("idCte", "00102019<>25"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("apertura-cuenta-detalle"))
@@ -169,6 +174,7 @@ class OnboardingControllerTest {
         given(clienteBusquedaService.buscarCliente(any())).willReturn(response);
 
         mockMvc.perform(post("/onboarding/5/buscar")
+                        .with(csrf())
                         .param("idCte", "0010201925")
                         .param("tipo", "CUENTA FÁCIL BIENESTAR"))
                 .andExpect(status().isOk())
@@ -185,6 +191,7 @@ class OnboardingControllerTest {
     @Test
     void shouldShowValidationMessageWhenIdInternaIsMissingInOnboardingStepFivePostBack() throws Exception {
         mockMvc.perform(post("/onboarding/5/buscar")
+                        .with(csrf())
                         .param("idCte", " "))
                 .andExpect(status().isOk())
                 .andExpect(view().name("onboarding"))
@@ -198,6 +205,7 @@ class OnboardingControllerTest {
     @Test
     void shouldShowValidationMessageWhenIdInternaHasInvalidCharactersInOnboardingStepFivePostBack() throws Exception {
         mockMvc.perform(post("/onboarding/5/buscar")
+                        .with(csrf())
                         .param("idCte", "00102019<>25"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("onboarding"))
@@ -208,7 +216,8 @@ class OnboardingControllerTest {
 
     @Test
     void shouldRejectAltaClienteFormWhenSubmissionTokenIsMissing() throws Exception {
-        mockMvc.perform(post("/onboarding/altacliente"))
+        mockMvc.perform(post("/onboarding/altacliente")
+                        .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/onboarding/4"))
                 .andExpect(flash().attributeExists("altaClienteError"));
@@ -236,6 +245,7 @@ class OnboardingControllerTest {
         given(altaClienteService.altaCliente(any())).willReturn(new AltaClienteResponseDto("BAJO", "4232566"));
 
         mockMvc.perform(post("/onboarding/altacliente")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -271,6 +281,7 @@ class OnboardingControllerTest {
         given(clienteBusquedaService.buscarCliente(any())).willReturn(response);
 
         mockMvc.perform(post("/onboarding/buscar-cliente")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -299,6 +310,7 @@ class OnboardingControllerTest {
         given(catalogoGeneralService.consumirCatalogo(any())).willReturn(response);
 
         mockMvc.perform(post("/onboarding/catalogos/general")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -326,6 +338,7 @@ class OnboardingControllerTest {
         given(codigoPostalService.consumirCodigoPostal(any())).willReturn(response);
 
         mockMvc.perform(post("/onboarding/codigos-postal")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -349,6 +362,7 @@ class OnboardingControllerTest {
         given(codigoEstadoService.consumirCodigoEstado(any())).willReturn(registro);
 
         mockMvc.perform(post("/onboarding/codigo-estado")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
