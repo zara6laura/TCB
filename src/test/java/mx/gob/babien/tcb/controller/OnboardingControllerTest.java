@@ -18,8 +18,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import mx.gob.babien.tcb.config.SecurityConfig;
+import mx.gob.babien.tcb.controller.AccountActivationLookupHelper;
 import mx.gob.babien.tcb.dto.response.AltaClienteResponseDto;
 import mx.gob.babien.tcb.dto.response.CatalogoGeneralResponseDto;
 import mx.gob.babien.tcb.dto.response.CatalogoRegistroDto;
@@ -38,9 +40,18 @@ import java.util.List;
 
 @WebMvcTest({
         OnboardingController.class,
+        OnboardingApiController.class,
         AperturaCuentaController.class
 })
-@Import({CurpUtils.class, SecurityConfig.class})
+@Import({
+        CurpUtils.class,
+        SecurityConfig.class,
+        AccountActivationLookupHelper.class,
+        AccountActivationLookupFacade.class,
+        OnboardingAltaClienteRequestNormalizer.class,
+        OnboardingSubmissionTokenManager.class
+})
+@WithMockUser(username = "tester")
 class OnboardingControllerTest {
 
     @Autowired
@@ -350,6 +361,20 @@ class OnboardingControllerTest {
                 .andExpect(jsonPath("$.registros[0].CODPOSTAL").value("56577"))
                 .andExpect(jsonPath("$.registros[0].CODLOCALIDAD").value("DVAPU11DV"))
                 .andExpect(jsonPath("$.registros[0].NOMLOCALIDAD").value("IXTAPALUCA"));
+    }
+
+    @Test
+    void shouldReturnBadRequestForInvalidCodigoPostalRequest() throws Exception {
+        mockMvc.perform(post("/onboarding/codigos-postal")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "CODPOSTAL":"56A7"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
     }
 
     @Test

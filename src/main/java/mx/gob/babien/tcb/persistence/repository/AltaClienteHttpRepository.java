@@ -25,13 +25,16 @@ public class AltaClienteHttpRepository implements AltaClienteRepository {
     private static final String NETWORK_ERROR_PREFIX = "Error de conectividad: ";
     private static final Logger LOGGER = LoggerFactory.getLogger(AltaClienteHttpRepository.class);
     private final RestClient restClient;
+    private final ExternalServiceRetryExecutor retryExecutor;
     private final String urlAltaCliente;
 
     public AltaClienteHttpRepository(
             RestClient restClient,
+            ExternalServiceRetryExecutor retryExecutor,
             @Value("${urlServicios.AltaCliente.urlAltaCliente}") String urlAltaCliente
     ) {
         this.restClient = restClient;
+        this.retryExecutor = retryExecutor;
         this.urlAltaCliente = urlAltaCliente;
     }
 
@@ -45,12 +48,16 @@ public class AltaClienteHttpRepository implements AltaClienteRepository {
 
     private Root postForRoot(AltaClienteRequestDto request, String url) {
         try {
-            Root root = restClient.post()
-                    .uri(url)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .body(Root.class);
+            Root root = retryExecutor.execute(
+                    () -> restClient.post()
+                            .uri(url)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .body(request)
+                            .retrieve()
+                            .body(Root.class),
+                    "altaCliente",
+                    url
+            );
 
             if (root == null || root.getRespuesta() == null) {
                 LOGGER.error("Respuesta nula o sin estructura en [{}]", url);

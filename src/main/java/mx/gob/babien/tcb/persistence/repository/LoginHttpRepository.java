@@ -25,6 +25,7 @@ public class LoginHttpRepository implements LoginRepository {
     private static final String NETWORK_ERROR_MESSAGE = "No se pudo conectar con el servicio de autenticación.";
 
     private final RestClient restClient;
+    private final ExternalServiceRetryExecutor retryExecutor;
     private final String urlLogin;
     private final String urlMenu;
     private final String urlLogout;
@@ -40,6 +41,7 @@ public class LoginHttpRepository implements LoginRepository {
 
     public LoginHttpRepository(
             RestClient restClient,
+            ExternalServiceRetryExecutor retryExecutor,
             SecHashService secHashService,
             JwtHelper jwtHelper,
             ObjectMapper objectMapper,
@@ -54,6 +56,7 @@ public class LoginHttpRepository implements LoginRepository {
             @Value("${login.dss.jwt.ttlSeconds:300}") Integer jwtTtlSeconds
     ) {
         this.restClient = restClient;
+        this.retryExecutor = retryExecutor;
         this.secHashService = secHashService;
         this.jwtHelper = jwtHelper;
         this.objectMapper = objectMapper;
@@ -96,13 +99,17 @@ public class LoginHttpRepository implements LoginRepository {
     private LoginResponseDssDto post(String operation, String url, Map<String, Object> body, String bearerToken) {
         try {
             LOGGER.info("DSS [{}] request -> url=[{}]", operation, url);
-            LoginResponseDssDto response = restClient.post()
-                    .uri(url)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .header("Authorization", "Bearer " + bearerToken)
-                    .body(body)
-                    .retrieve()
-                    .body(LoginResponseDssDto.class);
+            LoginResponseDssDto response = retryExecutor.execute(
+                    () -> restClient.post()
+                            .uri(url)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .header("Authorization", "Bearer " + bearerToken)
+                            .body(body)
+                            .retrieve()
+                            .body(LoginResponseDssDto.class),
+                    operation,
+                    url
+            );
             if (response == null) {
                 throw new ServiceIntegrationException("Respuesta vacía del servicio de autenticación.");
             }

@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import javax.crypto.Cipher;
@@ -16,6 +17,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,24 +27,31 @@ public class LoginCredentialVault {
     private static final int GCM_TAG_LENGTH_BITS = 128;
     private static final int GCM_IV_LENGTH_BYTES = 12;
     private final long ttlSeconds;
+    private final int maxEntries;
     private final SecretKeySpec secretKey;
     private final SecureRandom secureRandom = new SecureRandom();
     private final ConcurrentMap<String, Entry> entries = new ConcurrentHashMap<>();
+    private final ConcurrentLinkedQueue<String> insertionOrder = new ConcurrentLinkedQueue<>();
 
     public LoginCredentialVault(
             @Value("${server.servlet.session.timeout:5m}") Duration sessionTimeout,
-            @Value("${login.session.crypto.secret:}") String configuredSecret
+            @Value("${login.session.crypto.secret:}") String configuredSecret,
+            @Value("${login.session.vault.max-entries:10000}") int maxEntries
     ) {
         long configured = sessionTimeout == null ? 300L : sessionTimeout.getSeconds();
         this.ttlSeconds = Math.max(MIN_TTL_SECONDS, configured);
         this.secretKey = new SecretKeySpec(resolveSecretBytes(configuredSecret), "AES");
+        this.maxEntries = Math.max(1000, maxEntries);
     }
 
     public String store(String usuario, String contrasenia) {
+        purgeExpiredEntries();
         String reference = UUID.randomUUID().toString();
         long expiresAtEpochSecond = currentEpochSecond() + ttlSeconds;
         EncryptedPassword encryptedPassword = encryptPassword(Objects.requireNonNull(contrasenia));
         entries.put(reference, new Entry(Objects.requireNonNull(usuario), encryptedPassword.encrypted(), encryptedPassword.iv(), expiresAtEpochSecond));
+        insertionOrder.offer(reference);
+        evictOverflowEntries();
         return reference;
     }
 
@@ -71,8 +80,33 @@ public class LoginCredentialVault {
         wipeEntry(entry);
     }
 
+    @Scheduled(fixedDelayString = "${login.session.vault.cleanup-interval-ms:60000}")
+    public void purgeExpiredEntries() {
+        long now = currentEpochSecond();
+        entries.forEach((reference, entry) -> {
+            if (entry.expiresAtEpochSecond < now && entries.remove(reference, entry)) {
+                wipeEntry(entry);
+            }
+        });
+        evictOverflowEntries();
+    }
+
     private static long currentEpochSecond() {
         return System.currentTimeMillis() / 1000L;
+    }
+
+    private void evictOverflowEntries() {
+        while (entries.size() > maxEntries) {
+            String oldestReference = insertionOrder.poll();
+            if (oldestReference == null) {
+                return;
+            }
+            Entry removed = entries.remove(oldestReference);
+            if (removed != null) {
+                wipeEntry(removed);
+                LOGGER.warn("Se eliminó una credencial en memoria por límite de capacidad del vault.");
+            }
+        }
     }
 
     private void removeAndWipe(String reference, Entry entry) {

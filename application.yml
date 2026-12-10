@@ -33,10 +33,20 @@ app:
     client:
       connect-timeout: 10s
       read-timeout: 30s
+      connection-request-timeout: 2s
       executor-threads: 200
+      max-connections: 200
+      max-connections-per-route: 50
+      retry:
+        max-attempts: 3
+        initial-backoff-ms: 200
+        max-backoff-ms: 1000
 
 login:
   session:
+    vault:
+      max-entries: 10000
+      cleanup-interval-ms: 60000
     crypto:
       secret: "${app.security.session-crypto-secret:}"
 

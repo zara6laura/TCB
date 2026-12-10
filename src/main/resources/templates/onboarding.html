@@ -1898,10 +1898,6 @@
             }
 
             const requestUrl = "/onboarding/curp-datos?curp=" + encodeURIComponent(curp);
-            console.log("Enviando solicitud CURP:", {
-                curp: curp,
-                url: requestUrl
-            });
 
             const response = await fetch(requestUrl, {
                 headers: { "Accept": "application/json" }

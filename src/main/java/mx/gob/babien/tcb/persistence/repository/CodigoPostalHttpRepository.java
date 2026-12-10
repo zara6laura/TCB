@@ -22,13 +22,16 @@ public class CodigoPostalHttpRepository implements CodigoPostalRepository {
     private static final String NETWORK_ERROR_PREFIX = "Error de conectividad: ";
 
     private final RestClient restClient;
+    private final ExternalServiceRetryExecutor retryExecutor;
     private final String urlCodigosPostal;
 
     public CodigoPostalHttpRepository(
             RestClient restClient,
+            ExternalServiceRetryExecutor retryExecutor,
             @Value("${urlServicios.AltaCliente.urlCodigosPostal}") String urlCodigosPostal
     ) {
         this.restClient = restClient;
+        this.retryExecutor = retryExecutor;
         this.urlCodigosPostal = urlCodigosPostal;
     }
 
@@ -44,12 +47,16 @@ public class CodigoPostalHttpRepository implements CodigoPostalRepository {
 
     private Root postForRoot(CodigoPostalRequestDto requestDto, String url) {
         try {
-            Root root = restClient.post()
-                    .uri(url)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(requestDto)
-                    .retrieve()
-                    .body(Root.class);
+            Root root = retryExecutor.execute(
+                    () -> restClient.post()
+                            .uri(url)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .body(requestDto)
+                            .retrieve()
+                            .body(Root.class),
+                    "codigoPostal",
+                    url
+            );
 
             if (root == null || root.getRespuesta() == null) {
                 LOGGER.error("Respuesta nula o sin estructura en [{}]", url);

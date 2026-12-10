@@ -19,6 +19,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,16 +42,19 @@ public class LoginController {
 
     private final LoginService loginService;
     private final LoginCredentialVault credentialVault;
+    private final Duration configuredSessionTimeout;
+    private final String postUserSuccessRedirect;
 
-    @Value("${server.servlet.session.timeout:5m}")
-    private Duration configuredSessionTimeout;
-
-    @Value("${urlPages.Login.redirect.urlPostUserSuccess:/onboarding/1}")
-    private String postUserSuccessRedirect;
-
-    public LoginController(LoginService loginService, LoginCredentialVault credentialVault) {
+    public LoginController(
+            LoginService loginService,
+            LoginCredentialVault credentialVault,
+            @Value("${server.servlet.session.timeout:5m}") Duration configuredSessionTimeout,
+            @Value("${urlPages.Login.redirect.urlPostUserSuccess:/onboarding/1}") String postUserSuccessRedirect
+    ) {
         this.loginService = loginService;
         this.credentialVault = credentialVault;
+        this.configuredSessionTimeout = configuredSessionTimeout;
+        this.postUserSuccessRedirect = postUserSuccessRedirect;
     }
 
     @InitBinder("loginForm")
@@ -76,15 +84,21 @@ public class LoginController {
             Model model
     ) {
         if (Integer.valueOf(1).equals(timeout)) {
-            model.addAttribute("error", "Tu sesión se cerró automáticamente por inactividad.");
-            model.addAttribute("errorTitulo", "Sesión expirada");
-            model.addAttribute("errorIcono", "bi-clock-history");
-            model.addAttribute("errorCategoria", "seguridad");
+            applyError(
+                    model,
+                    "Tu sesión se cerró automáticamente por inactividad.",
+                    "Sesión expirada",
+                    "bi-clock-history",
+                    "seguridad"
+            );
         } else if (sessionError != null && !sessionError.isBlank()) {
-            model.addAttribute("error", "Tu sesión finalizó. Inicia sesión nuevamente.");
-            model.addAttribute("errorTitulo", "Sesión finalizada");
-            model.addAttribute("errorIcono", "bi-shield-lock-fill");
-            model.addAttribute("errorCategoria", "seguridad");
+            applyError(
+                    model,
+                    "Tu sesión finalizó. Inicia sesión nuevamente.",
+                    "Sesión finalizada",
+                    "bi-shield-lock-fill",
+                    "seguridad"
+            );
         }
         return "login";
     }
@@ -102,10 +116,7 @@ public class LoginController {
                         .findFirst()
                         .map(error -> error.getDefaultMessage() == null ? "Solicitud inválida." : error.getDefaultMessage())
                         .orElse("Solicitud inválida.");
-                model.addAttribute("error", validationError);
-                model.addAttribute("errorTitulo", "Error de validación");
-                model.addAttribute("errorCategoria", "parametros");
-                model.addAttribute("errorIcono", "bi-exclamation-circle-fill");
+                applyError(model, validationError, "Error de validación", "bi-exclamation-circle-fill", "parametros");
                 return "login";
             }
 
@@ -114,20 +125,26 @@ public class LoginController {
             LoginResponseDssDto response = loginService.consumirPerfilesUsuario(usuario, contrasenia);
 
             if (isErrorResponse(response)) {
-                model.addAttribute("error", safeMessage(response.getMensaje(), "No fue posible autenticar tus credenciales."));
-                model.addAttribute("errorTitulo", "Error de autenticación");
-                model.addAttribute("errorCategoria", "logica");
-                model.addAttribute("errorIcono", "bi-exclamation-triangle-fill");
+                applyError(
+                        model,
+                        safeMessage(response.getMensaje(), "No fue posible autenticar tus credenciales."),
+                        "Error de autenticación",
+                        "bi-exclamation-triangle-fill",
+                        "logica"
+                );
                 return "login";
             }
 
             LoginRespuestaDssDto respuesta = response.getRespuesta();
             LoginDatosDssDto datos = respuesta == null ? null : respuesta.getDatos();
             if (respuesta == null || datos == null || datos.getPerfil() == null || datos.getPerfil().isEmpty()) {
-                model.addAttribute("error", "La respuesta del servicio no contiene perfiles para este usuario.");
-                model.addAttribute("errorTitulo", "Datos incompletos");
-                model.addAttribute("errorCategoria", "datos");
-                model.addAttribute("errorIcono", "bi-database-exclamation");
+                applyError(
+                        model,
+                        "La respuesta del servicio no contiene perfiles para este usuario.",
+                        "Datos incompletos",
+                        "bi-database-exclamation",
+                        "datos"
+                );
                 return "login";
             }
 
@@ -138,27 +155,35 @@ public class LoginController {
             session.setAttribute("expediente", String.valueOf(respuesta.getExpediente()));
             session.setAttribute("evaluado", String.valueOf(respuesta.getExpediente()));
             session.setAttribute("perfiles", datos.getPerfil());
+            establishAuthenticatedPrincipal(usuario, session);
 
             LOGGER.info("Login exitoso para usuario: {}", usuario);
             return "redirect:/usuario";
         } catch (LoginException exception) {
-            model.addAttribute("error", safeMessage(exception.getMensajeUsuario(), "Las credenciales no son válidas."));
-            model.addAttribute("errorTitulo", "Error de validación");
-            model.addAttribute("errorCategoria", "parametros");
-            model.addAttribute("errorIcono", "bi-exclamation-circle-fill");
+            applyError(
+                    model,
+                    safeMessage(exception.getMensajeUsuario(), "Las credenciales no son válidas."),
+                    "Error de validación",
+                    "bi-exclamation-circle-fill",
+                    "parametros"
+            );
             return "login";
         } catch (ServiceIntegrationException exception) {
-            model.addAttribute("error", "El servicio de autenticación no está disponible. Intenta más tarde.");
-            model.addAttribute("errorTitulo", "Error de servicio");
-            model.addAttribute("errorCategoria", "comunicacion");
-            model.addAttribute("errorIcono", "bi-wifi-off");
+            applyError(
+                    model,
+                    "El servicio de autenticación no está disponible. Intenta más tarde.",
+                    "Error de servicio",
+                    "bi-wifi-off",
+                    "comunicacion"
+            );
             return "login";
         }
     }
 
     @GetMapping("${urlPages.Login.views.urlViewUser:/usuario}")
     public String mostrarMenu(HttpServletRequest request) {
-        String usuario = (String) request.getSession().getAttribute("usuario");
+        HttpSession session = request.getSession(false);
+        String usuario = session == null ? null : (String) session.getAttribute("usuario");
         if (usuario == null || usuario.isBlank()) {
             return "redirect:/login?sessionError=SESION_EXPIRADA";
         }
@@ -181,25 +206,26 @@ public class LoginController {
         String credentialRef = (String) session.getAttribute(CREDENTIAL_REF_SESSION_KEY);
         LoginCredentialVault.Credentials credentials = credentialVault.resolve(credentialRef);
         if (usuario == null || credentials == null) {
+            clearSecurityContext();
             session.invalidate();
             return "redirect:/login?sessionError=SESION_EXPIRADA";
         }
 
         try {
             if (bindingResult.hasErrors()) {
-                model.addAttribute("error", "Debes seleccionar un perfil válido.");
-                model.addAttribute("errorTitulo", "Perfil inválido");
-                model.addAttribute("errorCategoria", "parametros");
-                model.addAttribute("errorIcono", "bi-person-exclamation");
+                applyError(model, "Debes seleccionar un perfil válido.", "Perfil inválido", "bi-person-exclamation", "parametros");
                 return "menu";
             }
             Integer perfil = perfilSelectionForm.getPerfil();
             LoginResponseDssDto response = loginService.consumirPerfilesMenu(perfil, credentials.usuario(), credentials.contrasenia());
             if (isErrorResponse(response)) {
-                model.addAttribute("error", safeMessage(response.getMensaje(), "No fue posible cargar el menú para el perfil seleccionado."));
-                model.addAttribute("errorTitulo", "Error de perfil");
-                model.addAttribute("errorCategoria", "logica");
-                model.addAttribute("errorIcono", "bi-exclamation-triangle-fill");
+                applyError(
+                        model,
+                        safeMessage(response.getMensaje(), "No fue posible cargar el menú para el perfil seleccionado."),
+                        "Error de perfil",
+                        "bi-exclamation-triangle-fill",
+                        "logica"
+                );
                 return "menu";
             }
             session.setAttribute("perfilSeleccionado", perfil);
@@ -208,13 +234,17 @@ public class LoginController {
             }
             return "redirect:" + postUserSuccessRedirect;
         } catch (LoginException exception) {
-            model.addAttribute("error", safeMessage(exception.getMensajeUsuario(), "Debes seleccionar un perfil válido."));
-            model.addAttribute("errorTitulo", "Perfil inválido");
-            model.addAttribute("errorCategoria", "parametros");
-            model.addAttribute("errorIcono", "bi-person-exclamation");
+            applyError(
+                    model,
+                    safeMessage(exception.getMensajeUsuario(), "Debes seleccionar un perfil válido."),
+                    "Perfil inválido",
+                    "bi-person-exclamation",
+                    "parametros"
+            );
             return "menu";
         } catch (ServiceIntegrationException exception) {
             credentialVault.invalidate(credentialRef);
+            clearSecurityContext();
             session.invalidate();
             return "redirect:/login?sessionError=NETWORK_ERROR";
         }
@@ -249,6 +279,7 @@ public class LoginController {
 
     private void cerrarSesionDssYLocal(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
+        clearSecurityContext();
         if (session == null) {
             return;
         }
@@ -279,6 +310,13 @@ public class LoginController {
         return message == null || message.isBlank() ? fallback : message;
     }
 
+    private void applyError(Model model, String message, String title, String icon, String category) {
+        model.addAttribute("error", message);
+        model.addAttribute("errorTitulo", title);
+        model.addAttribute("errorIcono", icon);
+        model.addAttribute("errorCategoria", category);
+    }
+
     private int resolveSessionMaxInactiveSeconds() {
         long configuredSeconds = configuredSessionTimeout == null ? 300 : configuredSessionTimeout.getSeconds();
         long sanitized = Math.max(300, configuredSeconds);
@@ -291,5 +329,22 @@ public class LoginController {
         response.setDateHeader("Expires", 0);
         response.setHeader("Clear-Site-Data", "\"cache\", \"storage\"");
         response.addHeader("Set-Cookie", "JSESSIONID=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax");
+    }
+
+    private void establishAuthenticatedPrincipal(String usuario, HttpSession session) {
+        UsernamePasswordAuthenticationToken authentication =
+                UsernamePasswordAuthenticationToken.authenticated(
+                        usuario,
+                        null,
+                        AuthorityUtils.createAuthorityList("ROLE_USER")
+                );
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+    }
+
+    private void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
     }
 }

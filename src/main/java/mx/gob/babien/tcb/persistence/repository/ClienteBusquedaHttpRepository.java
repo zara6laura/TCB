@@ -21,13 +21,16 @@ public class ClienteBusquedaHttpRepository implements ClienteBusquedaRepository 
     private static final Logger LOGGER = LoggerFactory.getLogger(ClienteBusquedaHttpRepository.class);
     private static final String NETWORK_ERROR_PREFIX = "Error de conectividad: ";
     private final RestClient restClient;
+    private final ExternalServiceRetryExecutor retryExecutor;
     private final String urlBuscarCliente;
 
     public ClienteBusquedaHttpRepository(
             RestClient restClient,
+            ExternalServiceRetryExecutor retryExecutor,
             @Value("${urlServicios.AltaCliente.urlBuscarCliente}") String urlBuscarCliente
     ) {
         this.restClient = restClient;
+        this.retryExecutor = retryExecutor;
         this.urlBuscarCliente = urlBuscarCliente;
     }
 
@@ -41,12 +44,16 @@ public class ClienteBusquedaHttpRepository implements ClienteBusquedaRepository 
 
     private Root postForRoot(ClienteBusquedaRequestDto request, String url) {
         try {
-            Root root = restClient.post()
-                    .uri(url)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .body(Root.class);
+            Root root = retryExecutor.execute(
+                    () -> restClient.post()
+                            .uri(url)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .body(request)
+                            .retrieve()
+                            .body(Root.class),
+                    "buscarCliente",
+                    url
+            );
 
             if (root == null || root.getRespuesta() == null) {
                 LOGGER.error("Respuesta nula o sin estructura en [{}]", url);

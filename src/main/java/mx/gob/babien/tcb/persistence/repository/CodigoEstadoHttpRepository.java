@@ -21,13 +21,16 @@ public class CodigoEstadoHttpRepository implements CodigoEstadoRepository {
     private static final String NETWORK_ERROR_PREFIX = "Error de conectividad: ";
 
     private final RestClient restClient;
+    private final ExternalServiceRetryExecutor retryExecutor;
     private final String urlCodigoEstado;
 
     public CodigoEstadoHttpRepository(
             RestClient restClient,
+            ExternalServiceRetryExecutor retryExecutor,
             @Value("${urlServicios.AltaCliente.urlCodigoEstado}") String urlCodigoEstado
     ) {
         this.restClient = restClient;
+        this.retryExecutor = retryExecutor;
         this.urlCodigoEstado = urlCodigoEstado;
     }
 
@@ -35,12 +38,16 @@ public class CodigoEstadoHttpRepository implements CodigoEstadoRepository {
     public CodigoEstadoRootDto consumirCodigoEstado(CodigoEstadoRequestDto request) {
         try {
             LOGGER.info("Solicitud enviada a código estado [{}]", urlCodigoEstado);
-            CodigoEstadoRootDto root = restClient.post()
-                    .uri(urlCodigoEstado)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .body(CodigoEstadoRootDto.class);
+            CodigoEstadoRootDto root = retryExecutor.execute(
+                    () -> restClient.post()
+                            .uri(urlCodigoEstado)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .body(request)
+                            .retrieve()
+                            .body(CodigoEstadoRootDto.class),
+                    "codigoEstado",
+                    urlCodigoEstado
+            );
 
             if (root == null || root.getRespuesta() == null) {
                 LOGGER.error("Respuesta nula o sin estructura en [{}]", urlCodigoEstado);

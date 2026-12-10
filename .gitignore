@@ -36,6 +36,7 @@ build/
 .vscode/
 
 application-secrets.yml
+replay_pid*.log
 
 ### Mac OS ###
 .DS_Store

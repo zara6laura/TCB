@@ -21,14 +21,17 @@ public class CatalogoGeneralHttpRepository implements CatalogoGeneralRepository 
     private static final Logger LOGGER = LoggerFactory.getLogger(CatalogoGeneralHttpRepository.class);
     private static final String NETWORK_ERROR_PREFIX = "Error de conectividad: ";
     private final RestClient restClient;
+    private final ExternalServiceRetryExecutor retryExecutor;
     private final String urlCatalogos;
 
     public CatalogoGeneralHttpRepository(
             RestClient restClient,
+            ExternalServiceRetryExecutor retryExecutor,
             @Value("${urlServicios.AltaCliente.urlCatalogos}")
             String urlCatalogos
     ) {
         this.restClient = restClient;
+        this.retryExecutor = retryExecutor;
         this.urlCatalogos = urlCatalogos;
     }
 
@@ -46,12 +49,16 @@ public class CatalogoGeneralHttpRepository implements CatalogoGeneralRepository 
 
     private Root postForRoot(CatalogoGeneralRequestDto requestDto, String url) {
         try {
-            Root response = restClient.post()
-                    .uri(url)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(requestDto)
-                    .retrieve()
-                    .body(Root.class);
+            Root response = retryExecutor.execute(
+                    () -> restClient.post()
+                            .uri(url)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .body(requestDto)
+                            .retrieve()
+                            .body(Root.class),
+                    "catalogoGeneral",
+                    url
+            );
 
             if (response == null || response.getRespuesta() == null) {
                 LOGGER.error("Respuesta nula o sin estructura en [{}]", url);

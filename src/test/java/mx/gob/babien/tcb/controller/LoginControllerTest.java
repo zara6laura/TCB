@@ -6,6 +6,7 @@ import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -72,6 +73,7 @@ class LoginControllerTest {
 
         mockMvc.perform(post("/usuario")
                         .with(csrf())
+                        .with(user("usuario.demo"))
                         .param("perfil", "0")
                         .sessionAttr("usuario", "usuario.demo")
                         .sessionAttr("authCredentialRef", credentialRef))
@@ -92,6 +94,7 @@ class LoginControllerTest {
 
         mockMvc.perform(post("/usuario")
                         .with(csrf())
+                        .with(user("usuario.demo"))
                         .param("perfil", "1")
                         .sessionAttr("usuario", "usuario.demo")
                         .sessionAttr("authCredentialRef", credentialRef))
