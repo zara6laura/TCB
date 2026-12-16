@@ -1,6 +1,7 @@
 package mx.gob.babien.tcb.controller;
 
 import jakarta.validation.Valid;
+import mx.gob.babien.tcb.dto.request.AccountClientLookupRequestDto;
 import mx.gob.babien.tcb.dto.request.AccountActivationRequestDto;
 import mx.gob.babien.tcb.dto.request.ClienteLookupFormDto;
 import mx.gob.babien.tcb.dto.response.AccountActivationResponseDto;
@@ -79,6 +80,20 @@ public class AperturaCuentaController {
 
         addDetalleModel(model, accountActivationLookupFacade.lookup(lookupForm.getTipo(), lookupForm.getIdCte()));
         return VIEW_APERTURA_CUENTA_DETALLE;
+    }
+
+    @PostMapping(
+            value = APERTURA_CUENTA_PATH + "/detalle/buscar-async",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    @ResponseBody
+    public ResponseEntity<AccountActivationLookupResult> buscarClienteDetalleAsync(
+            @Valid @RequestBody AccountClientLookupRequestDto lookupRequest
+    ) {
+        return ResponseEntity.ok(
+                accountActivationLookupFacade.lookup(lookupRequest.tipo(), lookupRequest.idCte())
+        );
     }
 
     @PostMapping(

@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -150,6 +151,45 @@ class OnboardingControllerTest {
                 .andExpect(model().attribute("accountCurp", "HEXJ420317MVZRXS00"))
                 .andExpect(model().attribute("accountFecha", "2011-04-22"))
                 .andExpect(model().attribute("accountLookupError", false));
+    }
+
+    @Test
+    void shouldLookupClientThroughAsyncEndpoint() throws Exception {
+        ClienteEncontradoDto cliente = new ClienteEncontradoDto();
+        cliente.setNombre("JOSEFINA");
+        cliente.setApePat("HERNANDEZ");
+        cliente.setApeMat("");
+        cliente.setCurp("HEXJ420317MVZRXS00");
+        cliente.setFechaAlta("2011-04-22");
+        ClienteBusquedaResponseDto response = new ClienteBusquedaResponseDto();
+        response.setEstatus(0);
+        response.setClientes(List.of(cliente));
+        given(clienteBusquedaService.buscarCliente(any())).willReturn(response);
+
+        mockMvc.perform(post("/onboarding/apertura-cuenta/detalle/buscar-async")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"idCte":"0010201925","tipo":"CUENTA FÁCIL BIENESTAR"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.idInterna").value("0010201925"))
+                .andExpect(jsonPath("$.titular").value("JOSEFINA HERNANDEZ"))
+                .andExpect(jsonPath("$.curp").value("HEXJ420317MVZRXS00"))
+                .andExpect(jsonPath("$.hasError").value(false));
+    }
+
+    @Test
+    void shouldRejectInvalidInternalIdInAsyncLookup() throws Exception {
+        mockMvc.perform(post("/onboarding/apertura-cuenta/detalle/buscar-async")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"idCte":"12345","tipo":"CUENTA AHORRO TRADICIONAL"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("La Id. Interna debe tener exactamente 10 dígitos."));
     }
 
     @Test

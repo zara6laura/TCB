@@ -40,15 +40,17 @@ public class ClienteBusquedaHttpRepository implements ClienteBusquedaRepository 
 
     @Override
     public Root buscarCliente(ClienteBusquedaRequestDto request) {
-        LOGGER.info("Solicitud enviada a BUCTENOM [{}]", urlBuscarCliente);
+        LOGGER.debug("Solicitud enviada a BUCTENOM [{}]", urlBuscarCliente);
         Root root = postForRoot(request, urlBuscarCliente);
-        LOGGER.info("Respuesta recibida de BUCTENOM [{}] con estructura válida", urlBuscarCliente);
+        LOGGER.debug("Respuesta recibida de BUCTENOM [{}] con estructura válida", urlBuscarCliente);
         return root;
     }
 
     private Root postForRoot(ClienteBusquedaRequestDto request, String url) {
         try {
-            LOGGER.info("Payload enviado a BUCTENOM [{}]: {}", url, toJsonForLog(request));
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("Payload enviado a BUCTENOM [{}]: {}", url, toJsonForLog(request));
+            }
             String rawBody = retryExecutor.execute(
                     () -> restClient.post()
                             .uri(url)
@@ -59,7 +61,9 @@ public class ClienteBusquedaHttpRepository implements ClienteBusquedaRepository 
                     "buscarCliente",
                     url
             );
-            LOGGER.info("Respuesta recibida de BUCTENOM [{}]: {}", url, truncateForLog(rawBody));
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("Respuesta recibida de BUCTENOM [{}]: {}", url, truncateForLog(rawBody));
+            }
             Root root = ServiceErrorParser.tryParseRoot(rawBody);
 
             if (root == null || root.getRespuesta() == null) {
@@ -70,11 +74,13 @@ public class ClienteBusquedaHttpRepository implements ClienteBusquedaRepository 
         } catch (HttpClientErrorException | HttpServerErrorException exception) {
             String body = exception.getResponseBodyAsString();
             LOGGER.warn("Error HTTP {} en [{}]", exception.getStatusCode().value(), url);
-            LOGGER.warn("Respuesta HTTP de error BUCTENOM [{}]: {}", url, truncateForLog(body));
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("Respuesta HTTP de error BUCTENOM [{}]: {}", url, truncateForLog(body));
+            }
 
             Root parsed = ServiceErrorParser.tryParseRoot(body);
             if (parsed != null) {
-                LOGGER.info("Respuesta de error parseada de BUCTENOM [{}]", url);
+                LOGGER.debug("Respuesta de error parseada de BUCTENOM [{}]", url);
                 return parsed;
             }
 
