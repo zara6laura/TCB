@@ -12,42 +12,126 @@
     const relationSavedBody = document.getElementById("relationSavedBody");
     const accountTariffSelectedText = document.getElementById("accountTariffSelectedText");
     const accountTariffSelect = document.getElementById("accountTariffSelect");
-    const accountNumAcInput = document.getElementById("accountNumAcInput");
     const activateAccountBtn = document.getElementById("activateAccountBtn");
     const accountStatusBadge = document.getElementById("accountStatusBadge");
-
-    function extractTarifaCodeFromOption(optionValue) {
-        if (!optionValue) {
-            return "";
-        }
-        const parts = optionValue.split("|").map(function (part) {
-            return part.trim();
-        });
-        return parts.length >= 4 ? parts[3] : "";
-    }
-
-    function syncSelectedTariff(optionValue) {
-        const tarifaCode = extractTarifaCodeFromOption(optionValue);
-
-        if (accountNumAcInput && tarifaCode) {
-            accountNumAcInput.value = tarifaCode;
-        }
-    }
+    const accountActivationMessage = document.getElementById("accountActivationMessage");
 
     if (accountTariffSelect) {
         const selectedValue = accountTariffSelect.value;
-        if (accountTariffSelectedText) {
+        if (accountTariffSelectedText && selectedValue.indexOf("|") >= 0) {
             accountTariffSelectedText.textContent = selectedValue.split("|").map(function (part) {
                 return part.trim();
             }).join(" | ");
         }
-        syncSelectedTariff(selectedValue);
+    }
+
+    function showActivationMessage(message, isError) {
+        if (!accountActivationMessage) {
+            return;
+        }
+        accountActivationMessage.textContent = message;
+        accountActivationMessage.classList.toggle("text-danger", isError);
+        accountActivationMessage.classList.toggle("text-success", !isError);
+    }
+
+    function getActivationSummary(payload) {
+        const respuesta = payload && payload.respuesta;
+        if (!respuesta || respuesta.estatus == null) {
+            throw new Error("El servicio de activación devolvió una respuesta inválida.");
+        }
+
+        const datos = respuesta.datos || {};
+        const registro = datos.registros || {};
+        const recordDescription = registro.descrip ? registro.descrip.trim() : "";
+        const success = recordDescription === "PROCESO CORRECTO";
+        const details = [];
+        if (registro.clabe) {
+            details.push("CLABE: " + registro.clabe.trim());
+        }
+        if (datos.numTask) {
+            details.push("Tarea: " + datos.numTask.trim());
+        }
+        const errorDescription = respuesta.error && respuesta.error.descError
+            ? respuesta.error.descError.trim()
+            : "";
+        const description = success ? recordDescription : errorDescription || recordDescription;
+        const summary = success
+            ? "Activación exitosa."
+            : description || "La activación fue rechazada (estatus " + respuesta.estatus + ").";
+
+        return {
+            success: success,
+            accountNumber: registro.numSecAc ? registro.numSecAc.trim() : "",
+            message: [summary.trim()].concat(details).join(" | ")
+        };
     }
 
     if (activateAccountBtn) {
-        activateAccountBtn.addEventListener("click", function () {
-            if (accountStatusBadge) {
-                accountStatusBadge.textContent = "ACTIVADO";
+        activateAccountBtn.addEventListener("click", async function () {
+            const branchInput = document.getElementById("accountBranchNumberInput");
+            const internalIdInput = document.getElementById("accountInternalIdInput");
+            const branchNumber = branchInput ? branchInput.value.trim() : "";
+            const internalId = internalIdInput ? internalIdInput.value.trim() : "";
+            const tariffId = accountTariffSelect ? accountTariffSelect.value.trim() : "";
+
+            if (!branchNumber || !internalId || !tariffId) {
+                showActivationMessage("Captura el número de sucursal, la Id. Interna y la tarifa.", true);
+                return;
+            }
+
+            const csrfConfig = window.__SESSION_FLOW_CONFIG || {};
+            const csrfInput = document.querySelector('input[name="_csrf"]');
+            const csrfToken = csrfConfig.csrfToken || (csrfInput ? csrfInput.value : "");
+            const headers = {"Content-Type": "application/json"};
+            if (csrfConfig.csrfHeader && csrfToken) {
+                headers[csrfConfig.csrfHeader] = csrfToken;
+            }
+
+            activateAccountBtn.disabled = true;
+            showActivationMessage("Procesando activación...", false);
+            let activationSucceeded = false;
+            try {
+                const response = await fetch(activateAccountBtn.getAttribute("data-activation-url"), {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: headers,
+                    body: JSON.stringify({
+                        numSucursal: branchNumber,
+                        idInterno: internalId,
+                        idTrfa: tariffId
+                    })
+                });
+                const responseText = await response.text();
+                let payload = {};
+                if (responseText.trim()) {
+                    try {
+                        payload = JSON.parse(responseText);
+                    } catch (error) {
+                        throw new Error("El servicio devolvió una respuesta inválida.");
+                    }
+                }
+                if (!response.ok) {
+                    throw new Error(payload.message || "No fue posible activar la cuenta.");
+                }
+
+                const result = getActivationSummary(payload);
+                const accountNumAcInput = document.getElementById("accountNumAcInput");
+                if (accountNumAcInput && result.accountNumber) {
+                    accountNumAcInput.value = result.accountNumber;
+                }
+                if (result.success) {
+                    activationSucceeded = true;
+                    if (accountStatusBadge) {
+                        accountStatusBadge.textContent = "ACTIVADO";
+                    }
+                }
+                showActivationMessage(result.message, !result.success);
+            } catch (error) {
+                showActivationMessage(error.message || "No fue posible activar la cuenta.", true);
+            } finally {
+                if (!activationSucceeded) {
+                    activateAccountBtn.disabled = false;
+                }
             }
         });
     }

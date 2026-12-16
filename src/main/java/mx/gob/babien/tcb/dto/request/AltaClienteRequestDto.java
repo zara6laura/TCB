@@ -10,6 +10,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class AltaClienteRequestDto {
+    @JsonProperty("ID-USUARIO")
+    @NotBlank(message = "El campo ID-USUARIO es obligatorio.")
+    private String idUsuario;
     @JsonProperty("TPO-ID")
     @NotBlank(message = "El campo TPO-ID es obligatorio.")
     private String tpoId;
@@ -47,7 +50,7 @@ public class AltaClienteRequestDto {
     @JsonProperty("FEC-NACTO")
     @NotBlank(message = "El campo FEC-NACTO es obligatorio.")
     private String fecNacto;
-    @JsonProperty("COD-POSTAL-LUG-NACTO")
+    @JsonProperty("COD-LOCALIDAD-NAC")
     private String codPostalLugNacto;
     @JsonProperty("COD-EDO-NAC")
     private String codEdoNac;
@@ -67,33 +70,33 @@ public class AltaClienteRequestDto {
     private String fteingrSueldos;
     @JsonProperty("FTEINGR-ARRENDAMTO")
     private String fteingrArrendamto;
-    @JsonProperty("FTEINGR-ACTV-COMERCIAL")
+    @JsonProperty("FTEINGR-ACTV-COMERCI")
     private String fteingrActvComercial;
     @JsonProperty("FTEINGR-OTROS")
     private String fteingrOtros;
     @JsonProperty("FTEINGR-DESCRIBA-OTROS")
     private String fteingrDescribaOtros;
-    @JsonProperty("FTEINGR-MTO-MEN-INGRESOS")
+    @JsonProperty("FTEINGR-MTO-MEN-INGR")
     private String fteingrMtoMenIngresos;
     @JsonProperty("USOCTA-PAGO-SERVS")
     private String usoctaPagoServs;
     @JsonProperty("USOCTA-OTROS")
     private String usoctaOtros;
-    @JsonProperty("USOCTA-DESCRIBA-OTROS")
+    @JsonProperty("USOCTA-DESCRIBA-OTRO")
     private String usoctaDescribaOtros;
     @JsonProperty("OPEREA-PORC-PROPIOS")
     private String opereaPorcPropios;
     @JsonProperty("OPEREA-PORC-TERCEROS")
     private String opereaPorcTerceros;
-    @JsonProperty("PERSONA-POLI-EXPUESTA")
+    @JsonProperty("PEP-S-N")
     private String personaPoliExpuesta;
-    @JsonProperty("PERSONA-POLI-EXPUESTA-DESC")
+    @JsonProperty("PEP-CUAL")
     private String personaPoliExpuestaDesc;
-    @JsonProperty("REL-PERSONA-POLI-EXPUEST")
+    @JsonProperty("REL-PEP-S-N")
     private String relPersonaPoliExpuest;
-    @JsonProperty("REL-PERSONA-POLI-EXPUEST-DESC")
+    @JsonProperty("REL-PEP-CUAL")
     private String relPersonaPoliExpuestDesc;
-    @JsonProperty("REL-PERSONA-POLI-EXPUEST-NOM")
+    @JsonProperty("PEP-NOMBRE")
     private String relPersonaPoliExpuestNom;
     @JsonProperty("DOM-NUM-TELEF-DOM")
     private String domNumTelefDom;
@@ -109,6 +112,8 @@ public class AltaClienteRequestDto {
     private String domNombColonia;
     @JsonProperty("DOM-COD-POSTAL")
     private String domCodPostal;
+    @JsonProperty("DOM-COD-PAIS")
+    private String domNombPais;
     @JsonProperty("NOMB-CORREO")
     private String nombCorreo;
     @JsonProperty("COD-DOC1")
@@ -133,15 +138,15 @@ public class AltaClienteRequestDto {
     private String operaRetiros;
     @JsonProperty("OPEREA-COBRO-GIROS")
     private String operaCobroGiros;
-    @JsonProperty("OPEREA-TRANSFERENCIAS")
+    @JsonProperty("OPEREA-TRANSFERENCIA")
     private String operaTransferencias;
-    @JsonProperty("USOCTA-ADM-INGRE-Y-GASTS")
+    @JsonProperty("USOCTA-ADM-INGRE-Y-G")
     private String usoctaAdmIngreYGasts;
     @JsonProperty("USOCTA-DEPTO-NOMIN")
     private String usoctaDeptoNomin;
     @JsonProperty("DOM-REG-OCUPACION")
     private String domRegOcupacion;
-    @JsonProperty("COD-EDO-CIVIL")
+    @JsonProperty("COD-ESTADO-CIVIL")
     private String codEdoCivil;
     @JsonProperty("COD-REG-MATRIMONIO")
     private String codRegMatrimonio;

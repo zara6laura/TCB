@@ -142,14 +142,14 @@
         }
 
         .risk-summary-high {
-            background: #fff6e7;
-            border-color: #f6c58d;
-            color: #b54708;
+            background: #fef3f2;
+            border-color: #fecdca;
+            color: #b42318;
         }
 
         .risk-summary-high .risk-summary-icon {
-            background: #ffe9c7;
-            color: #b54708;
+            background: #fee4e2;
+            color: #b42318;
         }
 
         .risk-pill-grid {
@@ -189,9 +189,9 @@
         }
 
         .risk-pill-value-high {
-            background: #fff1db;
-            color: #b54708;
-            border: 1px solid #f6c58d;
+            background: #fef3f2;
+            color: #b42318;
+            border: 1px solid #fecdca;
         }
 
         .risk-note-ok {
@@ -207,9 +207,9 @@
         }
 
         .risk-warning-panel {
-            border: 1px solid #f6c58d;
-            background: #fff6e7;
-            color: #9a3412;
+            border: 1px solid #fecdca;
+            background: #fef3f2;
+            color: #b42318;
             border-radius: 10px;
             padding: 0.55rem 0.75rem;
             display: flex;
@@ -338,7 +338,7 @@
     <div class="row g-3 g-lg-4 align-items-start onboarding-grid">
         <aside th:replace="~{fragments/onboarding-layout :: sidebar}"></aside>
 
-        <main class="col-12 col-lg-10 onboarding-main">
+         <main class="col-12 col-lg-10 onboarding-main">
             <header th:replace="~{fragments/onboarding-layout :: topbar}"></header>
             <ul th:replace="~{fragments/onboarding-layout :: moduleTabs('nueva-alta')}"></ul>
             <section class="card border-0 shadow-sm rounded-4 mb-3 mb-lg-4" th:if="${step <= 4}">
@@ -370,12 +370,12 @@
                             <form th:action="@{/onboarding/altacliente}" th:object="${cliente}" method="post">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                 <input type="hidden" name="submissionToken" th:value="${altaClienteSubmissionToken}">
+                                <input type="hidden" id="idUsuario" th:field="*{idUsuario}">
                         <div th:case="1">
                             <h5 class="ti mb-1">Cliente</h5>
                             <br>
                             <div class="row g-3">
                                 <div class="col-md-3">
-                                    <input type="hidden" name="idUsuario" value="200">
                                     <label class="form-label  fw-bold" for="curp"><span class="text-danger">*</span>CURP:</label>
                                     <input type="text" id="curp" class="form-control"  th:field="*{curp}" maxlength="18" autocomplete="off">
                                             <div id="curpErrorMessage" class="form-text text-danger" th:text="${curpError}"></div>
@@ -558,7 +558,7 @@
                                                 <input type="hidden" class="form-control" data-address-field="codEstado" id="domCodEstado" readonly>
                                                 <div class="col-md-4"><label class="form-label fw-bold" for="domNombEstado">Estado:</label><input type="text" class="form-control" data-address-field="nomEstado" id="domNombEstado" readonly></div>
                                                 <input type="hidden" class="form-control" data-address-field="codPais" id="domCodPais" readonly>
-                                                <div class="col-md-4"><label class="form-label fw-bold" for="domNombPais">País:</label><input type="text" class="form-control" data-address-field="nomPais" id="domNombPais" readonly></div>
+                                                <div class="col-md-4"><label class="form-label fw-bold" for="domNombPais">País:</label><input type="text" class="form-control" data-address-field="nomPais" id="domNombPais" th:field="*{domNombPais}" readonly></div>
 
                                                 <div class="col-md-4"><label class="form-label  fw-bold" for="domNombColonia"><span class="text-danger">*</span> Colonia:</label><input type="text" id="domNombColonia" th:field="*{domNombColonia}" class="form-control" data-address-field="colonia" maxlength="60" autocomplete="off"></div>
                                                 <div class="col-md-4">
@@ -843,7 +843,7 @@
                                         <a class="btn btn-outline-secondary" th:href="@{/}">Cancelar</a>
                                     </div>
 
-                                <div class="small mt-2 text-center text-success" th:if="${altaClienteSuccess}" th:text="${altaClienteSuccess}"></div>
+
                                 <div class="small mt-2 text-center text-danger" th:if="${altaClienteError}" th:text="${altaClienteError}"></div>
                             </div>
                             <br>
@@ -857,36 +857,24 @@
                                 </div>
                             </div>
                             <br>
+                            <div th:if="${riesgo != null}">
                             <h5 class="ti mb-1">Perfil Transaccional Cliente</h5>
                             <div class="data-box mb-3">
-                                <div class="risk-profile-shell">
+                                <div class="risk-profile-shell" th:attr="data-riesgo=${riesgo}">
                                     <div id="riesgoEstadoResumen" class="risk-summary risk-summary-low mb-3">
                                         <div class="risk-summary-icon">
                                             <i id="riesgoEstadoIcon" class="bi bi-shield-check"></i>
                                         </div>
                                         <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 align-items-center">
-                                            <div id="riesgoEstadoTitulo" class="risk-summary-title">Bajo riesgo</div>
-                                            <div id="riesgoEstadoMensaje" class="risk-summary-text">Este perfil no requiere formato de alto riesgo.</div>
-                                            <div  class="risk-summary-title">Id. Interna:</div>
-                                            <div  class="risk-summary-text">4232566</div>
+                                            <div class="small mt-2 text-center" th:if="${altaClienteSuccess}" th:text="${altaClienteSuccess}"></div>
                                         </div>
                                     </div>
 
                                     <p class="data-box-title mb-2">Nivel de riesgo</p>
-                                    <div class="risk-selector">
-                                        <div class="form-check risk-option risk-high">
-                                            <input class="form-check-input" type="radio" name="perfilRiesgo" id="riesgoAlto">
-                                            <label class="form-check-label" for="riesgoAlto">Alto y Medio Riesgo</label>
-                                        </div>
-                                        <div class="form-check risk-option risk-low">
-                                            <input class="form-check-input" type="radio" name="perfilRiesgo" id="riesgoBajo" checked>
-                                            <label class="form-check-label" for="riesgoBajo">Bajo Riesgo</label>
-                                        </div>
-                                    </div>
 
                                     <div class="mt-3">
                                         <p class="data-box-title mb-2">Clasificación</p>
-                                        <div class="risk-pill-grid">
+                                        <div class="risk-pill-grid" th:if="${riesgo} == 'BR01'">
                                             <div class="risk-pill-item">
                                                 <span class="risk-pill-label">Clave</span>
                                                 <span id="perfilRiesgoClave" class="risk-pill-value risk-pill-value-low">BR01</span>
@@ -894,6 +882,18 @@
                                             <div class="risk-pill-item">
                                                 <span class="risk-pill-label">Descripción</span>
                                                 <span id="perfilRiesgoDescripcion" class="risk-pill-value risk-pill-value-low">BAJO RIESGO NIVEL 01</span>
+                                            </div>
+                                        </div>
+
+
+                                        <div class="risk-pill-grid" th:if="${riesgo} == 'AR01'">
+                                            <div class="risk-pill-item">
+                                                <span class="risk-pill-label">Clave</span>
+                                                <span id="perfilRiesgoClave" class="risk-pill-value risk-pill-value-low">AR01</span>
+                                            </div>
+                                            <div class="risk-pill-item">
+                                                <span class="risk-pill-label">Descripción</span>
+                                                <span id="perfilRiesgoDescripcion" class="risk-pill-value risk-pill-value-low">ALTO RIESGO NIVEL 01</span>
                                             </div>
                                         </div>
                                     </div>
@@ -940,6 +940,7 @@
 
                                     </div>
                                 </div>
+                            </div>
                             </div>
                             <div class="step4-transition-card mb-3">
                                 <div class="data-box-title mb-2">Revisión final antes de activar cuenta</div>
@@ -1004,7 +1005,8 @@
                                                             <span id="accountTariffSelectedText">03 | 11 | B001 | 001 | CUENTA FÁCIL BIENESTAR</span>
                                                             <i class="bi bi-chevron-down"></i>
                                                         </button>
-                                                        <input name="tipo" id="accountTariffSelect" type="hidden" th:value="${tipoCuenta}">
+                                                        <input id="accountTariffSelect" type="hidden" value="0311B001001">
+                                                        <input type="hidden" name="tipo" th:value="${tipoCuenta}">
 
                                                     </div>
                                                 </div>
@@ -1017,7 +1019,7 @@
                                                 </div>
                                                 <div class="col-12 col-md-2">
                                                     <label class="form-label fw-bold mb-1"><span class="text-danger">*</span>Id. Interna:</label>
-                                                    <input name="idCte" class="form-control form-control-sm" type="text" th:value="${accountIdInterna}" maxlength="30" pattern="^[a-zA-Z0-9._\\-\\s]*$">
+                                                    <input id="accountInternalIdInput" name="idCte" class="form-control form-control-sm" type="text" th:value="${accountIdInterna}" maxlength="30" pattern="^[a-zA-Z0-9._\\-\\s]*$">
                                                 </div>
 
                                                 <div class="col-12 col-md-2">
@@ -1026,7 +1028,7 @@
 
                                                 <div class="col-12 col-md-2">
                                                     <label class="form-label fw-bold mb-1">Número de sucursal:</label>
-                                                    <input class="form-control form-control-sm" type="text" >
+                                                    <input id="accountBranchNumberInput" name="numSucursal" class="form-control form-control-sm" type="text" maxlength="4" inputmode="numeric">
                                                 </div>
                                                 <div class="col-12 col-md-4">
                                                     <label class="form-label fw-bold mb-1">Número de Acuerdo:</label>
@@ -1048,7 +1050,7 @@
 
                                                 </div>
                                                 <div class="col-12 d-flex justify-content-end mt-2">
-                                                    <button id="activateAccountBtn" class="btn btn-brand btn-sm px-3" type="button">
+                                                    <button id="activateAccountBtn" class="btn btn-brand btn-sm px-3" type="button" th:attr="data-activation-url=@{/onboarding/apertura-cuenta/activar}">
                                                         <i class="bi bi-check2-circle me-1"></i>Activar cuenta
                                                     </button>
                                                     <a class="btn btn-outline-secondary btn-sm px-3" th:href="@{/onboarding/1}">
@@ -1057,6 +1059,9 @@
                                                 </div>
                                                 <div class="col-12">
                                                     <small class="text-muted" th:text="${accountClientLookupMessage}" th:classappend="${accountLookupError} ? ' text-danger' : ''"></small>
+                                                </div>
+                                                <div class="col-12">
+                                                    <small id="accountActivationMessage" class="text-muted" role="status" aria-live="polite"></small>
                                                 </div>
                                             </div>
                                         </div>
@@ -2012,7 +2017,6 @@
         const nombreInput = document.getElementById("nombre");
         const apatInput = document.getElementById("primApe");
         const amatInput = document.getElementById("seguApe");
-        const idCteInput = document.getElementById("idUsuario");
         const generoHombre = document.getElementById("generoHombre");
         const generoMujer = document.getElementById("generoMujer");
 
@@ -2084,17 +2088,15 @@
             const nombre = readValue(nombreInput);
             const apat = readValue(apatInput);
             const amat = readValue(amatInput);
-            const idCte = readValue(idCteInput);
-            const accion = idCte ? "C" : "N";
             return {
-                ACCION: accion,
+                ACCION: "N",
                 CURP: curp,
                 NOMBRE: nombre,
                 APAT: apat,
                 AMAT: amat,
                 GENERO: readGenero(),
-                INDPAGINACION: accion === "N" ? "" : "N",
-                IDCTE: idCte
+                INDPAGINACION: "",
+                IDCTE: ""
             };
         }
 
@@ -2170,7 +2172,7 @@
 </script>
 <script th:nonce="${cspNonce}">
     (function () {
-        const radios = document.querySelectorAll('input[name="perfilRiesgo"]');
+        const riskProfileShell = document.querySelector(".risk-profile-shell");
         const clave = document.getElementById("perfilRiesgoClave");
         const descripcion = document.getElementById("perfilRiesgoDescripcion");
         const riesgoEstadoResumen = document.getElementById("riesgoEstadoResumen");
@@ -2201,15 +2203,11 @@
         const step4ContinueSpinner = document.getElementById("step4ContinueSpinner");
         let isNavigatingToAlta = false;
 
-        if (!radios.length || !clave || !descripcion) {
+        if (!riskProfileShell) {
             return;
         }
 
-        const perfiles = {
-            alto: { clave: "AR03", descripcion: "ALTO RIESGO NIVEL 03" },
-            medio: { clave: "MR02", descripcion: "MEDIO RIESGO NIVEL 02" },
-            bajo: { clave: "BR01", descripcion: "BAJO RIESGO NIVEL 01" }
-        };
+        const riesgo = (riskProfileShell.dataset.riesgo || "").trim();
 
         function formatFileSize(bytes) {
             if (!bytes) {
@@ -2229,8 +2227,7 @@
         }
 
         function requiresPdf() {
-            const selected = document.querySelector('input[name="perfilRiesgo"]:checked');
-            return !!(selected && selected.value !== "bajo");
+            return riesgo !== "" && riesgo !== "BR01";
         }
 
         function syncPdfStatus() {
@@ -2286,43 +2283,49 @@
         }
 
         function syncPerfilRiesgo() {
-            const selected = document.querySelector('input[name="perfilRiesgo"]:checked');
-            const perfil = selected ? perfiles[selected.value] : perfiles.bajo;
-            const shouldRequirePdf = !!(selected && selected.value !== "bajo");
+            const shouldRequirePdf = requiresPdf();
+            if (clave) {
+                clave.classList.toggle("risk-pill-value-high", shouldRequirePdf);
+                clave.classList.toggle("risk-pill-value-low", !shouldRequirePdf);
+            }
+            if (descripcion) {
+                descripcion.classList.toggle("risk-pill-value-high", shouldRequirePdf);
+                descripcion.classList.toggle("risk-pill-value-low", !shouldRequirePdf);
+            }
 
-            clave.textContent = perfil.clave;
-            descripcion.textContent = perfil.descripcion;
-            clave.classList.toggle("risk-pill-value-high", shouldRequirePdf);
-            clave.classList.toggle("risk-pill-value-low", !shouldRequirePdf);
-            descripcion.classList.toggle("risk-pill-value-high", shouldRequirePdf);
-            descripcion.classList.toggle("risk-pill-value-low", !shouldRequirePdf);
-
-            radios.forEach(function (radio) {
-                const option = radio.closest(".risk-option");
-                if (option) {
-                    option.classList.toggle("selected", radio.checked);
-                }
-            });
-
-            if (riesgoEstadoResumen && riesgoEstadoIcon && riesgoEstadoTitulo && riesgoEstadoMensaje) {
+            if (riesgoEstadoResumen && riesgoEstadoIcon) {
                 riesgoEstadoResumen.classList.toggle("risk-summary-high", shouldRequirePdf);
-                riesgoEstadoResumen.classList.toggle("risk-summary-low", !shouldRequirePdf);
-                riesgoEstadoIcon.className = shouldRequirePdf ? "bi bi-exclamation-shield" : "bi bi-shield-check";
-                riesgoEstadoTitulo.textContent = shouldRequirePdf ? "Alto y Medio Riesgo" : "Bajo riesgo";
+                riesgoEstadoResumen.classList.toggle("risk-summary-low", riesgo === "BR01");
+                riesgoEstadoIcon.className = shouldRequirePdf
+                    ? "bi bi-exclamation-shield"
+                    : (riesgo === "BR01" ? "bi bi-shield-check" : "bi bi-shield");
+            }
+            if (riesgoEstadoTitulo) {
+                riesgoEstadoTitulo.textContent = shouldRequirePdf
+                    ? "Alto y Medio Riesgo"
+                    : (riesgo === "BR01" ? "Bajo riesgo" : "Pendiente de clasificación");
+            }
+            if (riesgoEstadoMensaje) {
                 riesgoEstadoMensaje.textContent = shouldRequirePdf
                     ? "Este perfil requiere cargar el formato de alto riesgo en PDF."
-                    : "Este perfil no requiere formato de alto riesgo.";
+                    : (riesgo === "BR01"
+                        ? "Este perfil no requiere formato de alto riesgo."
+                        : "Envía el formulario para obtener la clasificación del perfil.");
             }
 
             if (step4CheckPerfilIcon && step4CheckPerfilText) {
-                step4CheckPerfilIcon.className = "bi bi-check-circle-fill step4-check-icon";
+                step4CheckPerfilIcon.className = riesgo
+                    ? "bi bi-check-circle-fill step4-check-icon"
+                    : "bi bi-clock-history step4-check-icon";
                 step4CheckPerfilText.textContent = shouldRequirePdf
                     ? "Perfil transaccional clasificado en Alto y Medio Riesgo."
-                    : "Perfil transaccional clasificado en Bajo riesgo.";
+                    : (riesgo === "BR01"
+                        ? "Perfil transaccional clasificado en Bajo riesgo."
+                        : "Perfil pendiente de clasificación.");
             }
 
             if (riesgoNoRequiere) {
-                riesgoNoRequiere.classList.toggle("d-none", shouldRequirePdf);
+                riesgoNoRequiere.classList.toggle("d-none", riesgo !== "BR01");
             }
 
             if (riesgoAltoPdfWrap) {
@@ -2333,32 +2336,35 @@
                 riesgoAltoAviso.classList.toggle("d-none", !shouldRequirePdf);
             }
 
-            if (riesgoAltoPdf) {
-                riesgoAltoPdf.required = shouldRequirePdf;
-                if (!shouldRequirePdf) {
-                    riesgoAltoPdf.value = "";
-                }
+            if (riesgoAltoPdf && !shouldRequirePdf) {
+                riesgoAltoPdf.value = "";
             }
 
-            const blockNext = shouldRequirePdf && !hasPdfLoaded();
+            const blockNext = !riesgo || (shouldRequirePdf && !hasPdfLoaded());
             toggleNextStepBlock(blockNext);
             if (riesgoPdfError) {
-                riesgoPdfError.classList.toggle("d-none", !blockNext);
+                riesgoPdfError.classList.toggle("d-none", !shouldRequirePdf || !blockNext);
             }
             if (step4CheckPdf && step4CheckPdfIcon && step4CheckPdfText) {
                 step4CheckPdf.classList.toggle("pending", blockNext);
                 step4CheckPdf.classList.toggle("done", !blockNext);
-                step4CheckPdfIcon.className = blockNext
-                    ? "bi bi-exclamation-circle-fill step4-check-icon"
-                    : "bi bi-check-circle-fill step4-check-icon";
-                step4CheckPdfText.textContent = shouldRequirePdf
-                    ? (hasPdfLoaded() ? "PDF de riesgo alto cargado correctamente." : "Falta cargar el PDF de riesgo alto.")
-                    : "No se requiere PDF para este perfil.";
+                step4CheckPdfIcon.className = !riesgo
+                    ? "bi bi-clock-history step4-check-icon"
+                    : (blockNext
+                        ? "bi bi-exclamation-circle-fill step4-check-icon"
+                        : "bi bi-check-circle-fill step4-check-icon");
+                step4CheckPdfText.textContent = !riesgo
+                    ? "Pendiente de clasificación del perfil."
+                    : (shouldRequirePdf
+                        ? (hasPdfLoaded() ? "PDF de riesgo alto cargado correctamente." : "Falta cargar el PDF de riesgo alto.")
+                        : "No se requiere PDF para este perfil.");
             }
             if (step4ReadyText) {
-                step4ReadyText.textContent = blockNext
-                    ? "Completa los requisitos pendientes para continuar."
-                    : "Continúa para abrir la pantalla final de alta de cuenta.";
+                step4ReadyText.textContent = !riesgo
+                    ? "Envía el formulario para obtener la clasificación del perfil."
+                    : (blockNext
+                        ? "Completa los requisitos pendientes para continuar."
+                        : "Continúa para abrir la pantalla final de alta de cuenta.");
             }
             syncPdfStatus();
         }
@@ -2366,6 +2372,13 @@
         if (nextStepBtn) {
             nextStepBtn.addEventListener("click", function (event) {
                 const shouldRequirePdf = requiresPdf();
+                if (!riesgo) {
+                    event.preventDefault();
+                    if (step4ReadyText) {
+                        step4ReadyText.textContent = "Envía el formulario para obtener la clasificación del perfil.";
+                    }
+                    return;
+                }
                 if (shouldRequirePdf && !hasPdfLoaded()) {
                     event.preventDefault();
                     if (riesgoPdfError) {
@@ -2391,12 +2404,6 @@
                 }, 120);
             });
         }
-
-        radios.forEach(function (radio) {
-            radio.addEventListener("change", function () {
-                syncPerfilRiesgo();
-            });
-        });
 
         if (riesgoAltoPdfTrigger && riesgoAltoPdf) {
             riesgoAltoPdfTrigger.addEventListener("click", function () {
@@ -2543,8 +2550,16 @@
             sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         }
 
+        const NON_PERSISTED_FIELDS = new Set(["submissionToken", "_csrf", "_method"]);
+
         function isSerializableField(field) {
             if (!field || !field.name || field.disabled) {
+                return false;
+            }
+            if (NON_PERSISTED_FIELDS.has(field.name) || field.hasAttribute("data-no-session-persist")) {
+                return false;
+            }
+            if (field.tagName === "INPUT" && field.type === "hidden") {
                 return false;
             }
             if (field.tagName === "INPUT" && field.type === "file") {
@@ -2627,7 +2642,7 @@
             );
 
             Object.keys(data).forEach(function (name) {
-                if (!name || existingNames.has(name)) {
+                if (!name || existingNames.has(name) || NON_PERSISTED_FIELDS.has(name)) {
                     return;
                 }
                 const hidden = document.createElement("input");

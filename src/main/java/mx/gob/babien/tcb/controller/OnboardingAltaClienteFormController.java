@@ -9,6 +9,7 @@ import mx.gob.babien.tcb.exception.ServiceIntegrationException;
 import mx.gob.babien.tcb.service.AltaClienteService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -23,6 +24,9 @@ public class OnboardingAltaClienteFormController {
     private static final String REDIRECT_CONFIRMATION_STEP = "redirect:" + ONBOARDING_BASE_PATH + "/" + CONFIRMATION_STEP;
     private static final String ALTA_CLIENTE_TOKEN_SESSION_KEY = "altaClienteSubmissionToken";
     private static final String GENERIC_INTEGRATION_ERROR = "No fue posible completar la operación en este momento.";
+
+    @Value("${app.onboarding.alta-cliente.id-usuario:N166Q014}")
+    private String idUsuarioDefault;
 
     private final AltaClienteService altaClienteService;
     private final OnboardingAltaClienteRequestNormalizer altaClienteRequestNormalizer;
@@ -54,6 +58,9 @@ public class OnboardingAltaClienteFormController {
             return REDIRECT_CONFIRMATION_STEP;
         }
 
+        if (request.getIdUsuario() == null || request.getIdUsuario().isBlank()) {
+            request.setIdUsuario(idUsuarioDefault);
+        }
         altaClienteRequestNormalizer.normalize(request, httpRequest);
 
         LOGGER.info("Solicitud recibida desde onboarding para alta de cliente");
@@ -71,9 +78,10 @@ public class OnboardingAltaClienteFormController {
         try {
             AltaClienteResponseDto response = altaClienteService.altaCliente(request);
             LOGGER.info("Alta de cliente completada correctamente");
+            redirectAttributes.addFlashAttribute("riesgo", response.getRiesgo());
             redirectAttributes.addFlashAttribute(
                     "altaClienteSuccess",
-                    "Envío exitoso. Perfil: " + response.getPerfil() + " | Id. Interna: " + response.getIdInterna()
+                    "Envío exitoso. Riesgo: " + response.getRiesgo() + " | Id. Cliente: " + response.getIdCliente()
             );
         } catch (BadRequestException exception) {
             LOGGER.warn("Validación de negocio rechazada durante altaCliente: {}", exception.getMessage());

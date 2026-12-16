@@ -4,7 +4,8 @@ urlServicios:
     urlMenu: http://172.16.17.7:8290/babien/login/app/menuPerfilApp
     urlLogout: http://172.16.17.7:8290/babien/login/app/cerrarSesionApp
   AltaCliente:
-    urlAltaCliente: http://localhost:8290/tcb/altacliente
+    urlAltaCliente: http://localhost:8290/AltaPers/ALTAPERS
+    urlAltaCuenta: http://localhost:8290/AltaDcta/ALTADCTA
     urlBuscarCliente: http://localhost:8290/Cliente/BUCTENOM
     urlCatalogos: http://172.16.17.7:8290/ApiCatalogoTcbFtFila/ObtenerCatalogoTcbFtFila
     urlCodigosPostal: http://localhost:8290/Clientes/BUCODPOS

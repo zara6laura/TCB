@@ -1,5 +1,7 @@
 package mx.gob.babien.tcb.persistence.repository;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.gob.babien.tcb.dto.request.ClienteBusquedaRequestDto;
 import mx.gob.babien.tcb.dto.response.Root;
 import mx.gob.babien.tcb.exception.ServiceIntegrationException;
@@ -18,6 +20,8 @@ import org.springframework.web.client.RestClientException;
 
 @Repository
 public class ClienteBusquedaHttpRepository implements ClienteBusquedaRepository {
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final int MAX_LOG_CHARS = 6000;
     private static final Logger LOGGER = LoggerFactory.getLogger(ClienteBusquedaHttpRepository.class);
     private static final String NETWORK_ERROR_PREFIX = "Error de conectividad: ";
     private final RestClient restClient;
@@ -44,16 +48,19 @@ public class ClienteBusquedaHttpRepository implements ClienteBusquedaRepository 
 
     private Root postForRoot(ClienteBusquedaRequestDto request, String url) {
         try {
-            Root root = retryExecutor.execute(
+            LOGGER.info("Payload enviado a BUCTENOM [{}]: {}", url, toJsonForLog(request));
+            String rawBody = retryExecutor.execute(
                     () -> restClient.post()
                             .uri(url)
                             .contentType(MediaType.APPLICATION_JSON)
                             .body(request)
                             .retrieve()
-                            .body(Root.class),
+                            .body(String.class),
                     "buscarCliente",
                     url
             );
+            LOGGER.info("Respuesta recibida de BUCTENOM [{}]: {}", url, truncateForLog(rawBody));
+            Root root = ServiceErrorParser.tryParseRoot(rawBody);
 
             if (root == null || root.getRespuesta() == null) {
                 LOGGER.error("Respuesta nula o sin estructura en [{}]", url);
@@ -63,6 +70,7 @@ public class ClienteBusquedaHttpRepository implements ClienteBusquedaRepository 
         } catch (HttpClientErrorException | HttpServerErrorException exception) {
             String body = exception.getResponseBodyAsString();
             LOGGER.warn("Error HTTP {} en [{}]", exception.getStatusCode().value(), url);
+            LOGGER.warn("Respuesta HTTP de error BUCTENOM [{}]: {}", url, truncateForLog(body));
 
             Root parsed = ServiceErrorParser.tryParseRoot(body);
             if (parsed != null) {
@@ -86,5 +94,27 @@ public class ClienteBusquedaHttpRepository implements ClienteBusquedaRepository 
             LOGGER.error("Error inesperado al consumir [{}]: {}", url, exception.getMessage(), exception);
             throw new ServiceIntegrationException("Error inesperado al procesar la solicitud.", exception);
         }
+    }
+
+    private static String toJsonForLog(Object value) {
+        if (value == null) {
+            return "<null>";
+        }
+        try {
+            return truncateForLog(OBJECT_MAPPER.writeValueAsString(value));
+        } catch (JsonProcessingException exception) {
+            return "<no-serializable:" + value.getClass().getSimpleName() + ">";
+        }
+    }
+
+    private static String truncateForLog(String value) {
+        if (value == null) {
+            return "<null>";
+        }
+        String normalized = value.replace("\r", "\\r").replace("\n", "\\n");
+        if (normalized.length() <= MAX_LOG_CHARS) {
+            return normalized;
+        }
+        return normalized.substring(0, MAX_LOG_CHARS) + "...(truncado)";
     }
 }

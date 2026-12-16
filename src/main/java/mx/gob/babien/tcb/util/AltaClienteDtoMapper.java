@@ -10,6 +10,7 @@ public class AltaClienteDtoMapper {
     public AltaClienteRequestDto normalize(AltaClienteRequestDto source) {
         AltaClienteRequestDto request = source == null ? new AltaClienteRequestDto() : source;
         AltaClienteRequestDto normalized = new AltaClienteRequestDto();
+        normalized.setIdUsuario(normalize(request.getIdUsuario(), true));
         normalized.setTpoId(normalize(request.getTpoId(), true));
         normalized.setNumId(normalize(request.getNumId(), true));
         normalized.setNumSuc(normalize(request.getNumSuc(), true));
@@ -26,7 +27,7 @@ public class AltaClienteDtoMapper {
         normalized.setCodPaisRes(normalize(request.getCodPaisRes(), true));
         normalized.setCodCno(normalize(request.getCodCno(), true));
         normalized.setCodCnae(normalize(request.getCodCnae(), true));
-        normalized.setFecNacto(normalize(request.getFecNacto(), false));
+        normalized.setFecNacto(normalizeDateDigits(request.getFecNacto()));
         normalized.setCodPostalLugNacto(normalize(request.getCodPostalLugNacto(), true));
         normalized.setCodEdoNac(normalize(request.getCodEdoNac(), true));
         normalized.setCodPaisNacto(normalize(request.getCodPaisNacto(), true));
@@ -60,6 +61,7 @@ public class AltaClienteDtoMapper {
         normalized.setDomNumInt(normalize(request.getDomNumInt(), true));
         normalized.setDomNombColonia(normalize(request.getDomNombColonia(), true));
         normalized.setDomCodPostal(normalize(request.getDomCodPostal(), false));
+        normalized.setDomNombPais(normalize(request.getDomNombPais(), true));
         normalized.setNombCorreo(normalize(request.getNombCorreo(), false));
         normalized.setCodDoc1(normalizeDocumentValue(request.getCodDoc1(), true));
         normalized.setDescCod1(normalizeDocumentValue(request.getDescCod1(), true));
@@ -80,6 +82,7 @@ public class AltaClienteDtoMapper {
     public AltaClienteRequestDto toServiceRequest(AltaClienteRequestDto request) {
         AltaClienteRequestDto normalized = request == null ? new AltaClienteRequestDto() : request;
         AltaClienteRequestDto serviceRequest = new AltaClienteRequestDto();
+        serviceRequest.setIdUsuario(emptyIfNull(normalized.getIdUsuario()));
         serviceRequest.setTpoId(emptyIfNull(normalized.getTpoId()));
         serviceRequest.setNumId(emptyIfNull(normalized.getNumId()));
         serviceRequest.setNumSuc(emptyIfNull(normalized.getNumSuc()));
@@ -130,6 +133,7 @@ public class AltaClienteDtoMapper {
         serviceRequest.setDomNumInt(emptyIfNull(normalized.getDomNumInt()));
         serviceRequest.setDomNombColonia(emptyIfNull(normalized.getDomNombColonia()));
         serviceRequest.setDomCodPostal(emptyIfNull(normalized.getDomCodPostal()));
+        serviceRequest.setDomNombPais(emptyIfNull(normalized.getDomNombPais()));
         serviceRequest.setNombCorreo(emptyIfNull(normalized.getNombCorreo()));
         serviceRequest.setCodDoc1(emptyIfNull(normalized.getCodDoc1()));
         serviceRequest.setDescCod1(emptyIfNull(normalized.getDescCod1()));
@@ -161,6 +165,14 @@ public class AltaClienteDtoMapper {
     private static String normalizeDocumentValue(String value, boolean uppercase) {
         String normalized = normalize(value, uppercase);
         return normalized.isEmpty() ? " " : normalized;
+    }
+
+    private static String normalizeDateDigits(String value) {
+        String normalized = normalize(value, false);
+        if (normalized.isEmpty()) {
+            return "";
+        }
+        return normalized.replaceAll("[^0-9]", "");
     }
 
     private static String normalizeSOrBlank(String value) {

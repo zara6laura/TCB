@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import mx.gob.babien.tcb.config.SecurityConfig;
 import mx.gob.babien.tcb.controller.AccountActivationLookupHelper;
 import mx.gob.babien.tcb.dto.response.AltaClienteResponseDto;
+import mx.gob.babien.tcb.dto.response.AccountActivationResponseDto;
 import mx.gob.babien.tcb.dto.response.CatalogoGeneralResponseDto;
 import mx.gob.babien.tcb.dto.response.CatalogoRegistroDto;
 import mx.gob.babien.tcb.dto.response.ClienteBusquedaResponseDto;
@@ -31,6 +32,7 @@ import mx.gob.babien.tcb.dto.response.CodigoEstadoRegistroDto;
 import mx.gob.babien.tcb.dto.response.CodigoPostalRegistroDto;
 import mx.gob.babien.tcb.dto.response.CodigoPostalResponseDto;
 import mx.gob.babien.tcb.service.AltaClienteService;
+import mx.gob.babien.tcb.service.AccountActivationService;
 import mx.gob.babien.tcb.service.CatalogoGeneralService;
 import mx.gob.babien.tcb.service.ClienteBusquedaService;
 import mx.gob.babien.tcb.service.CodigoEstadoService;
@@ -59,6 +61,9 @@ class OnboardingControllerTest {
 
     @MockBean
     private AltaClienteService altaClienteService;
+
+    @MockBean
+    private AccountActivationService accountActivationService;
 
     @MockBean
     private ClienteBusquedaService clienteBusquedaService;
@@ -117,7 +122,7 @@ class OnboardingControllerTest {
         mockMvc.perform(get("/onboarding/apertura-cuenta/detalle"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("apertura-cuenta-detalle"))
-                .andExpect(model().attribute("tipoCuenta", "CUENTA AHORRO TRADICIONAL"));
+                .andExpect(model().attribute("tipoCuenta", "03 | 11 | B001 | 001 | CUENTA FÁCIL BIENESTAR"));
     }
 
     @Test
@@ -145,6 +150,46 @@ class OnboardingControllerTest {
                 .andExpect(model().attribute("accountCurp", "HEXJ420317MVZRXS00"))
                 .andExpect(model().attribute("accountFecha", "2011-04-22"))
                 .andExpect(model().attribute("accountLookupError", false));
+    }
+
+    @Test
+    void shouldActivateAccountThroughConfiguredApplicationRoute() throws Exception {
+        AccountActivationResponseDto response = new AccountActivationResponseDto(
+                new AccountActivationResponseDto.Respuesta(
+                        0,
+                        new AccountActivationResponseDto.ErrorServicio("        ", ""),
+                        new AccountActivationResponseDto.Datos(
+                                "ALTADCTA",
+                                "0411410002159 ",
+                                new AccountActivationResponseDto.Registro(
+                                        "1348262104",
+                                        "166180013482621049",
+                                        "000",
+                                        "PROCESO CORRECTO              "
+                                )
+                        )
+                )
+        );
+        given(accountActivationService.activateAccount(any())).willReturn(response);
+
+        mockMvc.perform(post("/onboarding/apertura-cuenta/activar")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"numSucursal\":\"0908\",\"idInterno\":\"0023782302\",\"idTrfa\":\"0311B001001\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.respuesta.estatus").value(0))
+                .andExpect(jsonPath("$.respuesta.datos.numTask").value("0411410002159 "))
+                .andExpect(jsonPath("$.respuesta.datos.registros.clabe").value("166180013482621049"));
+    }
+
+    @Test
+    void shouldRejectActivationWithMissingRequiredFields() throws Exception {
+        mockMvc.perform(post("/onboarding/apertura-cuenta/activar")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"numSucursal\":\"\",\"idInterno\":\"0023782302\",\"idTrfa\":\"0311B001001\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
     }
 
     @Test

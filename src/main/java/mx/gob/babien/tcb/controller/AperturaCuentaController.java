@@ -1,14 +1,21 @@
 package mx.gob.babien.tcb.controller;
 
 import jakarta.validation.Valid;
+import mx.gob.babien.tcb.dto.request.AccountActivationRequestDto;
 import mx.gob.babien.tcb.dto.request.ClienteLookupFormDto;
+import mx.gob.babien.tcb.dto.response.AccountActivationResponseDto;
+import mx.gob.babien.tcb.service.AccountActivationService;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
 
@@ -19,11 +26,14 @@ public class AperturaCuentaController {
     private static final String VIEW_APERTURA_CUENTA_DETALLE = "apertura-cuenta-detalle";
 
     private final AccountActivationLookupFacade accountActivationLookupFacade;
+    private final AccountActivationService accountActivationService;
 
     public AperturaCuentaController(
-            AccountActivationLookupFacade accountActivationLookupFacade
+            AccountActivationLookupFacade accountActivationLookupFacade,
+            AccountActivationService accountActivationService
     ) {
         this.accountActivationLookupFacade = accountActivationLookupFacade;
+        this.accountActivationService = accountActivationService;
     }
 
     @InitBinder("clienteLookupForm")
@@ -69,6 +79,18 @@ public class AperturaCuentaController {
 
         addDetalleModel(model, accountActivationLookupFacade.lookup(lookupForm.getTipo(), lookupForm.getIdCte()));
         return VIEW_APERTURA_CUENTA_DETALLE;
+    }
+
+    @PostMapping(
+            value = APERTURA_CUENTA_PATH + "/activar",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    @ResponseBody
+    public ResponseEntity<AccountActivationResponseDto> activarCuenta(
+            @Valid @RequestBody AccountActivationRequestDto request
+    ) {
+        return ResponseEntity.ok(accountActivationService.activateAccount(request));
     }
 
     private void addDetalleModel(Model model, AccountActivationLookupResult result) {

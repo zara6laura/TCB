@@ -23,7 +23,8 @@
                             <div class="row g-2 g-md-3 align-items-end">
                                 <div class="col-12 col-md-2">
                                     <label class="form-label fw-bold mb-1"><span class="text-danger">*</span>Id. Interna:</label>
-                                    <input name="idCte"
+                                    <input id="accountInternalIdInput"
+                                           name="idCte"
                                            class="form-control form-control-sm"
                                            type="text"
                                            th:value="${accountIdInterna}"
@@ -51,10 +52,10 @@
                                     <label class="form-label fw-bold mb-1">Tarifa:</label>
                                     <div id="accountTariffDropdown" class="tariff-dropdown">
                                         <button id="accountTariffToggle" class="tariff-dropdown-toggle" type="button" aria-expanded="false">
-                                            <span id="accountTariffSelectedText">03 | 11 | V900 | 001 | CUENTA FÁCIL BIENESTAR</span>
+                                            <span id="accountTariffSelectedText">03 | 11 | B001 | 001 | CUENTA FÁCIL BIENESTAR</span>
                                             <i class="bi bi-chevron-down"></i>
                                         </button>
-                                        <input id="accountTariffSelect" type="hidden" value="03 | 11 | V900 | 001 | CUENTA FÁCIL BIENESTAR">
+                                        <input id="accountTariffSelect" type="hidden" value="0311B001001">
                                     </div>
                                 </div>
 
@@ -63,7 +64,7 @@
 
                                 <div class="col-12 col-md-2">
                                     <label class="form-label fw-bold mb-1">Número de sucursal:</label>
-                                    <input class="form-control form-control-sm" type="text" >
+                                    <input id="accountBranchNumberInput" name="numSucursal" class="form-control form-control-sm" type="text" maxlength="4" inputmode="numeric">
                                 </div>
                                 <div class="col-12 col-md-4">
                                     <label class="form-label fw-bold mb-1">Número de Acuerdo:</label>
@@ -79,7 +80,7 @@
                                 </div>
                                 <div class="col-12 d-flex justify-content-end mt-2">
                                     <div class="action-row">
-                                        <button id="activateAccountBtn" class="btn btn-brand btn-sm px-3" type="button">
+                                        <button id="activateAccountBtn" class="btn btn-brand btn-sm px-3" type="button" th:attr="data-activation-url=@{/onboarding/apertura-cuenta/activar}">
                                             <i class="bi bi-check2-circle me-1"></i>Activar cuenta
                                         </button>
                                         <a class="btn btn-outline-secondary btn-sm px-3" th:href="@{/onboarding/1}">
@@ -89,6 +90,9 @@
                                 </div>
                                 <div class="col-12">
                                     <small class="text-muted" th:text="${accountClientLookupMessage}" th:classappend="${accountLookupError} ? ' text-danger' : ''"></small>
+                                </div>
+                                <div class="col-12">
+                                    <small id="accountActivationMessage" class="text-muted" role="status" aria-live="polite"></small>
                                 </div>
                             </div>
                         </form>

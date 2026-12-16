@@ -10,6 +10,7 @@ import mx.gob.babien.tcb.dto.request.AltaClienteRequestDto;
 import mx.gob.babien.tcb.exception.BadRequestException;
 import mx.gob.babien.tcb.model.CurpData;
 import mx.gob.babien.tcb.util.CurpUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -44,6 +45,8 @@ public class OnboardingController {
     private final CurpUtils curpUtils;
     private final AccountActivationLookupFacade accountActivationLookupFacade;
     private final OnboardingSubmissionTokenManager submissionTokenManager;
+    @Value("${app.onboarding.alta-cliente.id-usuario:N166Q014}")
+    private String idUsuarioDefault;
 
     public OnboardingController(
             CurpUtils curpUtils,
@@ -160,6 +163,7 @@ public class OnboardingController {
 
     private AltaClienteRequestDto buildClienteForOnboarding() {
         AltaClienteRequestDto request = new AltaClienteRequestDto();
+        request.setIdUsuario(idUsuarioDefault);
         request.setDomRegOcupacion(DEFAULT_DOM_REG_OCUPACION);
         return request;
     }

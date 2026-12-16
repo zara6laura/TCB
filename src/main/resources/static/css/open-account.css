@@ -102,22 +102,6 @@
     box-shadow: 0 0 0 0.2rem rgba(180, 134, 14, 0.22);
 }
 
-.account-activation-form .status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.32rem;
-    font-weight: 700;
-    color: #067647;
-}
-
-.account-activation-form .status-pill::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #22c55e;
-}
-
 .account-activation-form .status-badge {
     background: #10312b;
     color: #fff;
@@ -125,14 +109,6 @@
     padding: 0.12rem 0.55rem;
     font-size: 0.82rem;
     line-height: 1.2;
-}
-
-.account-activation-form .account-number-input {
-    font-size: 2rem;
-    font-weight: 600;
-    line-height: 1;
-    padding-top: 0.35rem;
-    padding-bottom: 0.35rem;
 }
 
 .fixed-account-actions {

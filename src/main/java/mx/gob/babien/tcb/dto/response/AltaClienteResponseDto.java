@@ -8,6 +8,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class AltaClienteResponseDto {
-    private String perfil;
-    private String idInterna;
+    private String riesgo;
+    private String idCliente;
 }
