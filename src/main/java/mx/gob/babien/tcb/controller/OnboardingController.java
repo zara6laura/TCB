@@ -2,6 +2,7 @@ package mx.gob.babien.tcb.controller;
 
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import java.util.List;
 import mx.gob.babien.tcb.catalog.CountryCatalog;
 import mx.gob.babien.tcb.catalog.FiscalRegimeCatalog;
@@ -91,7 +92,24 @@ public class OnboardingController {
                 "altaClienteSubmissionToken",
                 submissionTokenManager.ensureToken(request.getSession(true), ALTA_CLIENTE_TOKEN_SESSION_KEY)
         );
-        addAccountActivationModel(model, accountActivationLookupFacade.initialState(AccountActivationLookupHelper.DEFAULT_ACCOUNT_TYPE));
+        model.addAttribute("autoLookupClient", false);
+        String automaticLookupId = "";
+        AccountActivationLookupResult accountActivationResult =
+                accountActivationLookupFacade.initialState(AccountActivationLookupHelper.DEFAULT_ACCOUNT_TYPE);
+        if (step == ACCOUNT_ACTIVATION_STEP) {
+            HttpSession session = request.getSession(false);
+            Object storedIdCliente = session == null
+                    ? null
+                    : session.getAttribute(OnboardingAltaClienteFormController.ID_CLIENTE_ALTA_SESSION_KEY);
+            if (storedIdCliente instanceof String idCliente && !idCliente.isBlank()) {
+                automaticLookupId = idCliente;
+                model.addAttribute("autoLookupClient", true);
+            }
+        }
+        addAccountActivationModel(model, accountActivationResult);
+        if (!automaticLookupId.isBlank()) {
+            model.addAttribute("accountIdInterna", automaticLookupId);
+        }
         return VIEW_ONBOARDING;
     }
 
@@ -114,6 +132,7 @@ public class OnboardingController {
                 "altaClienteSubmissionToken",
                 submissionTokenManager.ensureToken(request.getSession(true), ALTA_CLIENTE_TOKEN_SESSION_KEY)
         );
+        model.addAttribute("autoLookupClient", false);
 
         if (bindingResult.hasErrors()) {
             addAccountActivationModel(

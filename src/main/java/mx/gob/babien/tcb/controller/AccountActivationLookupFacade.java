@@ -80,7 +80,7 @@ public class AccountActivationLookupFacade {
                         "",
                         "",
                         todayDate,
-                        "No se encontraron datos para la Id. Interna capturada.",
+                        buildNoResultsMessage(response),
                         true
                 );
             }
@@ -117,6 +117,20 @@ public class AccountActivationLookupFacade {
                     true
             );
         }
+    }
+
+    private String buildNoResultsMessage(ClienteBusquedaResponseDto response) {
+        if (response == null) {
+            return "BUCTENOM no devolvió una respuesta.";
+        }
+
+        String codigo = accountActivationLookupHelper.normalizeLookupValue(response.getCodigo());
+        String mensaje = accountActivationLookupHelper.normalizeLookupValue(response.getMensaje());
+        String detalle = codigo.isBlank() ? mensaje : codigo + (mensaje.isBlank() ? "" : ": " + mensaje);
+        if (!detalle.isBlank()) {
+            return "BUCTENOM no devolvió registros: " + detalle;
+        }
+        return "BUCTENOM respondió sin registros (estatus " + response.getEstatus() + ").";
     }
 
     private String getTodayDate() {

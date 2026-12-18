@@ -71,4 +71,19 @@ class AccountActivationLookupFacadeTest {
         assertThat(result.message()).isEqualTo("CURP inválida");
         assertThat(result.fecha()).isEqualTo(LocalDate.now().format(DATE_FORMATTER));
     }
+
+    @Test
+    void shouldIncludeServiceStatusWhenNoClientRecordsAreReturned() {
+        ClienteBusquedaResponseDto response = new ClienteBusquedaResponseDto();
+        response.setEstatus(0);
+        response.setCodigo("SNTEA101");
+        response.setMensaje("CONSULTA EXITOSA, NO HAY MAS DATOS");
+        when(clienteBusquedaService.buscarCliente(any())).thenReturn(response);
+
+        AccountActivationLookupResult result = facade.lookup("CUENTA FÁCIL BIENESTAR", "0010201925");
+
+        assertThat(result.hasError()).isTrue();
+        assertThat(result.message())
+                .isEqualTo("BUCTENOM no devolvió registros: SNTEA101: CONSULTA EXITOSA, NO HAY MAS DATOS");
+    }
 }

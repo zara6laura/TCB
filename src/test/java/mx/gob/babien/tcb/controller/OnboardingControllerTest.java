@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.mockito.ArgumentCaptor;
 import mx.gob.babien.tcb.config.SecurityConfig;
 import mx.gob.babien.tcb.controller.AccountActivationLookupHelper;
 import mx.gob.babien.tcb.dto.response.AltaClienteResponseDto;
@@ -32,6 +34,7 @@ import mx.gob.babien.tcb.dto.response.ClienteEncontradoDto;
 import mx.gob.babien.tcb.dto.response.CodigoEstadoRegistroDto;
 import mx.gob.babien.tcb.dto.response.CodigoPostalRegistroDto;
 import mx.gob.babien.tcb.dto.response.CodigoPostalResponseDto;
+import mx.gob.babien.tcb.dto.request.ClienteBusquedaRequestDto;
 import mx.gob.babien.tcb.service.AltaClienteService;
 import mx.gob.babien.tcb.service.AccountActivationService;
 import mx.gob.babien.tcb.service.CatalogoGeneralService;
@@ -43,6 +46,7 @@ import java.util.List;
 
 @WebMvcTest({
         OnboardingController.class,
+        OnboardingAltaClienteFormController.class,
         OnboardingApiController.class,
         AperturaCuentaController.class
 })
@@ -282,6 +286,76 @@ class OnboardingControllerTest {
                 .andExpect(model().attribute("accountCurp", "HEXJ420317MVZRXS00"))
                 .andExpect(model().attribute("accountFecha", "2011-04-22"))
                 .andExpect(model().attribute("accountLookupError", false));
+    }
+
+    @Test
+    void shouldLookupStoredClientIdAutomaticallyWhenOpeningStepFive() throws Exception {
+        mockMvc.perform(get("/onboarding/5")
+                        .sessionAttr(OnboardingAltaClienteFormController.ID_CLIENTE_ALTA_SESSION_KEY, "4232566"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("accountIdInterna", "4232566"))
+                .andExpect(model().attribute("autoLookupClient", true))
+                .andExpect(model().attribute("accountTitular", ""))
+                .andExpect(model().attribute("accountCurp", ""));
+    }
+
+    @Test
+    void shouldUseAltaClienteIdForAutomaticLookupAfterStepFourSubmission() throws Exception {
+        var stepFour = mockMvc.perform(get("/onboarding/4"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String submissionToken = (String) stepFour.getModelAndView().getModel()
+                .get("altaClienteSubmissionToken");
+        org.springframework.mock.web.MockHttpSession session =
+                (org.springframework.mock.web.MockHttpSession) stepFour.getRequest().getSession(false);
+
+        given(altaClienteService.altaCliente(any()))
+                .willReturn(new AltaClienteResponseDto("AR01", "4232566"));
+
+        mockMvc.perform(post("/onboarding/altacliente")
+                        .with(csrf())
+                        .session(session)
+                        .param("submissionToken", submissionToken)
+                        .param("idUsuario", "USR01")
+                        .param("tpoId", "INE")
+                        .param("numId", "1710050789154")
+                        .param("numSuc", "162")
+                        .param("nombre", "GABRIEL")
+                        .param("primApe", "PAZ")
+                        .param("curp", "PASG800809HDFZNB05")
+                        .param("fecNacto", "1980/08/09"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/onboarding/4"));
+
+        mockMvc.perform(get("/onboarding/5").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("accountIdInterna", "4232566"))
+                .andExpect(model().attribute("autoLookupClient", true));
+    }
+
+    @Test
+    void shouldSearchByIdClienteThroughAutomaticLookupApi() throws Exception {
+        ClienteBusquedaResponseDto response = new ClienteBusquedaResponseDto();
+        response.setEstatus(0);
+        response.setClientes(List.of());
+        given(clienteBusquedaService.buscarCliente(any())).willReturn(response);
+
+        mockMvc.perform(post("/onboarding/buscar-cliente")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "ACCION":"C",
+                                  "IDCTE":"0010201925"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estatus").value(0));
+
+        ArgumentCaptor<ClienteBusquedaRequestDto> requestCaptor =
+                ArgumentCaptor.forClass(ClienteBusquedaRequestDto.class);
+        verify(clienteBusquedaService).buscarCliente(requestCaptor.capture());
+        org.junit.jupiter.api.Assertions.assertEquals("0010201925", requestCaptor.getValue().getIdCte());
     }
 
     @Test

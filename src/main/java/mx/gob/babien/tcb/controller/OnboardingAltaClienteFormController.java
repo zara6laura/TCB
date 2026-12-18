@@ -2,6 +2,7 @@ package mx.gob.babien.tcb.controller;
 
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import mx.gob.babien.tcb.dto.request.AltaClienteRequestDto;
 import mx.gob.babien.tcb.dto.response.AltaClienteResponseDto;
 import mx.gob.babien.tcb.exception.BadRequestException;
@@ -23,6 +24,7 @@ public class OnboardingAltaClienteFormController {
     private static final int CONFIRMATION_STEP = 4;
     private static final String REDIRECT_CONFIRMATION_STEP = "redirect:" + ONBOARDING_BASE_PATH + "/" + CONFIRMATION_STEP;
     private static final String ALTA_CLIENTE_TOKEN_SESSION_KEY = "altaClienteSubmissionToken";
+    static final String ID_CLIENTE_ALTA_SESSION_KEY = "onboarding.idClienteAlta";
     private static final String GENERIC_INTEGRATION_ERROR = "No fue posible completar la operación en este momento.";
 
     @Value("${app.onboarding.alta-cliente.id-usuario:N166Q014}")
@@ -49,8 +51,9 @@ public class OnboardingAltaClienteFormController {
             HttpServletRequest httpRequest,
             RedirectAttributes redirectAttributes
     ) {
+        HttpSession session = httpRequest.getSession(true);
         if (!submissionTokenManager.consumeToken(
-                httpRequest.getSession(true),
+                session,
                 ALTA_CLIENTE_TOKEN_SESSION_KEY,
                 httpRequest.getParameter("submissionToken")
         )) {
@@ -58,6 +61,7 @@ public class OnboardingAltaClienteFormController {
             return REDIRECT_CONFIRMATION_STEP;
         }
 
+        session.removeAttribute(ID_CLIENTE_ALTA_SESSION_KEY);
         if (request.getIdUsuario() == null || request.getIdUsuario().isBlank()) {
             request.setIdUsuario(idUsuarioDefault);
         }
@@ -78,10 +82,14 @@ public class OnboardingAltaClienteFormController {
         try {
             AltaClienteResponseDto response = altaClienteService.altaCliente(request);
             LOGGER.info("Alta de cliente completada correctamente");
+            String idCliente = response.getIdCliente() == null ? "" : response.getIdCliente().trim();
+            if (!idCliente.isBlank()) {
+                session.setAttribute(ID_CLIENTE_ALTA_SESSION_KEY, idCliente);
+            }
             redirectAttributes.addFlashAttribute("riesgo", response.getRiesgo());
             redirectAttributes.addFlashAttribute(
                     "altaClienteSuccess",
-                    "Envío exitoso. Riesgo: " + response.getRiesgo() + " | Id. Cliente: " + response.getIdCliente()
+                    "Envío exitoso. Riesgo: " + response.getRiesgo() + " | Id. Cliente: " + idCliente
             );
         } catch (BadRequestException exception) {
             LOGGER.warn("Validación de negocio rechazada durante altaCliente: {}", exception.getMessage());

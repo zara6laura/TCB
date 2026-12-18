@@ -1048,12 +1048,14 @@
 
                                                 <div class="col-12 col-md-4">
                                                     <label class="form-label fw-bold mb-1">Titular:</label>
-                                                    <input class="form-control form-control-sm" type="text" th:value="${accountTitular}" readonly>
+                                                    <input id="accountTitularInput" class="form-control form-control-sm" type="text" th:value="${accountTitular}" readonly>
 
                                                 </div>
                                                 <div class="col-12 col-md-2">
                                                     <label class="form-label fw-bold mb-1"><span class="text-danger">*</span>Id. Interna:</label>
-                                                    <input id="accountInternalIdInput" name="idCte" class="form-control form-control-sm" type="text" th:value="${accountIdInterna}" maxlength="30" pattern="^[a-zA-Z0-9._\\-\\s]*$">
+                                                    <input id="accountInternalIdInput" name="idCte" class="form-control form-control-sm" type="text"
+                                                           th:value="${accountIdInterna}" th:attr="data-auto-lookup=${autoLookupClient}"
+                                                           maxlength="30" pattern="^[a-zA-Z0-9._\\-\\s]*$">
                                                 </div>
 
                                                 <div class="col-12 col-md-2">
@@ -1072,11 +1074,11 @@
                                                 <div class="col-12 col-md-4">
                                                     <label class="form-label fw-bold mb-1">Fecha:</label>
                                                     <div class="input-group input-group-sm">
-                                                        <input class="form-control" type="text" th:value="${accountFecha}" readonly>
+                                                        <input id="accountFechaInput" class="form-control" type="text" th:value="${accountFecha}" readonly>
                                                         <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
                                                     </div>
                                                 </div>
-                                                <div class="col-12 col-md-2"><label class="form-label  fw-bold"><span class="text-danger">*</span>CURP:</label><input class="form-control form-control-sm" type="text" th:value="${accountCurp}" readonly></div>
+                                                <div class="col-12 col-md-2"><label class="form-label  fw-bold"><span class="text-danger">*</span>CURP:</label><input id="accountCurpInput" class="form-control form-control-sm" type="text" th:value="${accountCurp}" readonly></div>
                                                 <div class="col-12 col-md-2">
                                                     <label class="form-label fw-bold mb-1">Estatus:</label>
 
@@ -1087,12 +1089,10 @@
                                                     <button id="activateAccountBtn" class="btn btn-brand btn-sm px-3" type="button" th:attr="data-activation-url=@{/onboarding/apertura-cuenta/activar}">
                                                         <i class="bi bi-check2-circle me-1"></i>Activar cuenta
                                                     </button>
-                                                    <a class="btn btn-outline-secondary btn-sm px-3" th:href="@{/onboarding/1}">
-                                                        <i class="bi bi-x-circle me-1"></i>Cancelar
-                                                    </a>
                                                 </div>
                                                 <div class="col-12">
-                                                    <small class="text-muted" th:text="${accountClientLookupMessage}" th:classappend="${accountLookupError} ? ' text-danger' : ''"></small>
+                                                    <small id="accountClientLookupMessage" class="text-muted" th:text="${accountClientLookupMessage}"
+                                                           th:classappend="${accountLookupError} ? ' text-danger' : ''" role="status" aria-live="polite"></small>
                                                 </div>
                                                 <div class="col-12">
                                                     <small id="accountActivationMessage" class="text-muted" role="status" aria-live="polite"></small>
@@ -1949,6 +1949,10 @@
                 headers: { "Accept": "application/json" }
             });
 
+            if (curpInput.value.trim().toUpperCase() !== curp) {
+                return;
+            }
+
             if (!response.ok) {
                 const errorData = await response.json();
                 setError(errorData.message || "No fue posible interpretar la CURP.");
@@ -1974,19 +1978,19 @@
             if (paisNactoDesc) {
                 paisNactoDesc.value = "";
             }
+            if (entidadFederativaDesc) {
+                entidadFederativaDesc.value = normalize(data.entidadFederativa);
+            }
+            if (paisNactoDesc) {
+                paisNactoDesc.value = normalize(data.pais);
+            }
 
             if (entityCode === "NE") {
                 if (codEdoNac) {
                     codEdoNac.value = "NE";
                 }
-                if (entidadFederativaDesc) {
-                    entidadFederativaDesc.value = data.entidadFederativa || "";
-                }
                 if (codPaisNacto) {
                     codPaisNacto.value = "NE";
-                }
-                if (paisNactoDesc) {
-                    paisNactoDesc.value = data.pais || "";
                 }
                 setGenero(data.genero);
                 return;
@@ -2007,6 +2011,10 @@
                 body: JSON.stringify({ CODESTADO: codEstado })
             });
 
+            if (curpInput.value.trim().toUpperCase() !== curp) {
+                return;
+            }
+
             if (!estadoResponse.ok) {
                 const errorData = await estadoResponse.json().catch(function () {
                     return {};
@@ -2019,14 +2027,16 @@
             if (codEdoNac) {
                 codEdoNac.value = normalize(estadoData.CODESTADO);
             }
-            if (entidadFederativaDesc) {
-                entidadFederativaDesc.value = normalize(estadoData.NOMESTADO);
+            const nombreEstado = normalize(estadoData.NOMESTADO);
+            if (entidadFederativaDesc && nombreEstado) {
+                entidadFederativaDesc.value = nombreEstado;
             }
             if (codPaisNacto) {
                 codPaisNacto.value = normalize(estadoData.CODPAIS);
             }
-            if (paisNactoDesc) {
-                paisNactoDesc.value = normalize(estadoData.NOMPAIS);
+            const nombrePais = normalize(estadoData.NOMPAIS);
+            if (paisNactoDesc && nombrePais) {
+                paisNactoDesc.value = nombrePais;
             }
             setGenero(data.genero);
         }
@@ -2834,6 +2844,126 @@
                 saveAllVisibleFields();
             });
         });
+    })();
+</script>
+<script th:nonce="${cspNonce}">
+    (function () {
+        const idInput = document.getElementById("accountInternalIdInput");
+        const titularInput = document.getElementById("accountTitularInput");
+        const curpInput = document.getElementById("accountCurpInput");
+        const fechaInput = document.getElementById("accountFechaInput");
+        const message = document.getElementById("accountClientLookupMessage");
+        const overlay = document.getElementById("coincidenciasLoadingOverlay");
+        const onboardingShell = document.querySelector(".onboarding-shell");
+        const maxLookupAttempts = 5;
+        const lookupRetryDelayMs = 2000;
+
+        if (!idInput || idInput.dataset.autoLookup !== "true" || !idInput.value.trim()) {
+            return;
+        }
+        idInput.dataset.autoLookup = "false";
+
+        function setMessage(text, isError) {
+            if (!message) {
+                return;
+            }
+            message.textContent = text;
+            message.classList.toggle("text-danger", isError);
+            message.classList.toggle("text-muted", !isError);
+        }
+
+        function setLoading(isLoading) {
+            if (overlay) {
+                overlay.classList.toggle("d-none", !isLoading);
+            }
+            document.body.classList.toggle("coincidencias-loading", isLoading);
+            if (onboardingShell) {
+                onboardingShell.inert = isLoading;
+            }
+        }
+
+        async function lookupClient() {
+            setLoading(true);
+            setMessage("Buscando al cliente, por favor espera…", false);
+            try {
+                for (let attempt = 1; attempt <= maxLookupAttempts; attempt += 1) {
+                    const response = await fetch("/onboarding/buscar-cliente", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify({
+                            ACCION: "C",
+                            CURP: "",
+                            NOMBRE: "",
+                            APAT: "",
+                            AMAT: "",
+                            GENERO: "",
+                            INDPAGINACION: "",
+                            IDCTE: idInput.value.trim()
+                        })
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.message || "No fue posible consultar al cliente.");
+                    }
+
+                    const clientes = Array.isArray(data.clientes) ? data.clientes : [];
+                    if (Number(data.estatus) === 0 && clientes.length) {
+                        const cliente = clientes[0];
+                        const titular = [cliente.nombre, cliente.apePat, cliente.apeMat]
+                            .filter(function (value) { return value && value.trim(); })
+                            .join(" ");
+                        if (titularInput) {
+                            titularInput.value = titular;
+                        }
+                        if (curpInput) {
+                            curpInput.value = cliente.curp || "";
+                        }
+                        if (fechaInput && cliente.fechaAlta) {
+                            fechaInput.value = cliente.fechaAlta;
+                        }
+                        setMessage("Datos del cliente cargados.", false);
+                        return;
+                    }
+
+                    const codigo = String(data.codigo || "").trim().toUpperCase();
+                    if (codigo === "ARQE0092" && attempt < maxLookupAttempts) {
+                        setMessage(
+                            "El cliente aún no está disponible en BUCTENOM. Reintentando búsqueda (" +
+                                attempt + " de " + maxLookupAttempts + ")…",
+                            false
+                        );
+                        await new Promise(function (resolve) {
+                            window.setTimeout(resolve, lookupRetryDelayMs);
+                        });
+                        continue;
+                    }
+
+                    const detalle = [data.codigo, data.mensaje]
+                        .filter(function (value) { return value && String(value).trim(); })
+                        .join(": ");
+                    setMessage(
+                        detalle
+                            ? "BUCTENOM no devolvió registros: " + detalle
+                            : "BUCTENOM respondió sin registros (estatus " + data.estatus + ").",
+                        true
+                    );
+                    return;
+                }
+            } catch (error) {
+                setMessage(
+                    error instanceof Error ? error.message : "No fue posible consultar al cliente.",
+                    true
+                );
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        lookupClient();
     })();
 </script>
 <script th:nonce="${cspNonce}" th:src="@{/js/open-account.js}"></script>
