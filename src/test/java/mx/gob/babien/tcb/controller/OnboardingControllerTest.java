@@ -334,6 +334,32 @@ class OnboardingControllerTest {
     }
 
     @Test
+    void shouldStoreSelectedClientIdAndRedirectToAccountActivation() throws Exception {
+        var selectionResult = mockMvc.perform(post("/onboarding/5/seleccionar")
+                        .with(csrf())
+                        .param("idCte", "0010201925"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.redirectUrl").value("/onboarding/5"))
+                .andReturn();
+        org.springframework.mock.web.MockHttpSession session =
+                (org.springframework.mock.web.MockHttpSession) selectionResult.getRequest().getSession(false);
+
+        mockMvc.perform(get("/onboarding/5").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("accountIdInterna", "0010201925"))
+                .andExpect(model().attribute("autoLookupClient", true));
+    }
+
+    @Test
+    void shouldRejectInvalidSelectedClientId() throws Exception {
+        mockMvc.perform(post("/onboarding/5/seleccionar")
+                        .with(csrf())
+                        .param("idCte", "00102019<>25"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("La Id. Interna contiene caracteres no permitidos."));
+    }
+
+    @Test
     void shouldSearchByIdClienteThroughAutomaticLookupApi() throws Exception {
         ClienteBusquedaResponseDto response = new ClienteBusquedaResponseDto();
         response.setEstatus(0);

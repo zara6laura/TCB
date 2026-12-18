@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
+import java.util.Map;
 import mx.gob.babien.tcb.catalog.CountryCatalog;
 import mx.gob.babien.tcb.catalog.FiscalRegimeCatalog;
 import mx.gob.babien.tcb.dto.request.ClienteLookupFormDto;
@@ -15,6 +16,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -147,6 +150,31 @@ public class OnboardingController {
 
         addAccountActivationModel(model, accountActivationLookupFacade.lookup(lookupForm.getTipo(), lookupForm.getIdCte()));
         return VIEW_ONBOARDING;
+    }
+
+    @PostMapping(ONBOARDING_BASE_PATH + "/5/seleccionar")
+    @ResponseBody
+    public ResponseEntity<Map<String, String>> seleccionarClienteParaAltaCuenta(
+            @Valid @ModelAttribute("clienteLookupForm") ClienteLookupFormDto lookupForm,
+            BindingResult bindingResult,
+            HttpServletRequest request
+    ) {
+        String idCliente = lookupForm.getIdCte() == null ? "" : lookupForm.getIdCte().trim();
+        if (bindingResult.hasErrors() || idCliente.isBlank()) {
+            String message = bindingResult.getFieldErrors().stream()
+                    .findFirst()
+                    .map(error -> error.getDefaultMessage() == null
+                            ? "La Id. Interna seleccionada no es válida."
+                            : error.getDefaultMessage())
+                    .orElse("La Id. Interna seleccionada no es válida.");
+            return ResponseEntity.badRequest().body(Map.of("message", message));
+        }
+
+        request.getSession(true).setAttribute(
+                OnboardingAltaClienteFormController.ID_CLIENTE_ALTA_SESSION_KEY,
+                idCliente
+        );
+        return ResponseEntity.ok(Map.of("redirectUrl", ONBOARDING_BASE_PATH + "/" + ACCOUNT_ACTIVATION_STEP));
     }
 
     private void addOnboardingModelAttributes(int step, Model model) {

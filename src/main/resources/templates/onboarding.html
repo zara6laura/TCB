@@ -1091,11 +1091,24 @@
                                                     </button>
                                                 </div>
                                                 <div class="col-12">
-                                                    <small id="accountClientLookupMessage" class="text-muted" th:text="${accountClientLookupMessage}"
-                                                           th:classappend="${accountLookupError} ? ' text-danger' : ''" role="status" aria-live="polite"></small>
+                                                    <div id="accountClientLookupMessage"
+                                                         class="account-feedback"
+                                                         th:classappend="${accountLookupError} ? ' account-feedback--error' : ' account-feedback--success'"
+                                                         th:hidden="${#strings.isEmpty(accountClientLookupMessage)}"
+                                                         role="status"
+                                                         aria-live="polite">
+                                                        <i id="accountClientLookupMessageIcon"
+                                                           class="bi account-feedback-icon"
+                                                           th:classappend="${accountLookupError} ? ' bi-exclamation-circle-fill' : ' bi-check-circle-fill'"
+                                                           aria-hidden="true"></i>
+                                                        <span id="accountClientLookupMessageText" th:text="${accountClientLookupMessage}"></span>
+                                                    </div>
                                                 </div>
                                                 <div class="col-12">
-                                                    <small id="accountActivationMessage" class="text-muted" role="status" aria-live="polite"></small>
+                                                    <div id="accountActivationMessage" class="account-feedback" role="status" aria-live="polite" hidden>
+                                                        <i id="accountActivationMessageIcon" class="bi bi-info-circle-fill account-feedback-icon" aria-hidden="true"></i>
+                                                        <span id="accountActivationMessageText"></span>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1338,6 +1351,7 @@
                             <th scope="col">RFC</th>
                             <th scope="col">MUNICIPIO</th>
                             <th scope="col">FECHAALTA</th>
+                            <th scope="col">ACCIÓN</th>
                         </tr>
                         </thead>
                         <tbody id="coincidenciasTableBody"></tbody>
@@ -1354,7 +1368,7 @@
      role="dialog" aria-modal="true" aria-label="Buscando coincidencias" tabindex="-1">
     <div class="coincidencias-loading-content">
         <span class="spinner-border text-primary" aria-hidden="true"></span>
-        <span>Buscando coincidencias, por favor espera…</span>
+        <span id="coincidenciasLoadingMessage">Buscando coincidencias, por favor espera…</span>
     </div>
 </div>
 <script th:nonce="${cspNonce}" src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -2072,6 +2086,7 @@
         const generoMujer = document.getElementById("generoMujer");
         const certificoCliente = document.getElementById("certificoCliente");
         const loadingOverlay = document.getElementById("coincidenciasLoadingOverlay");
+        const loadingMessage = document.getElementById("coincidenciasLoadingMessage");
         const onboardingShell = document.querySelector(".onboarding-shell");
 
         if (!searchBtn || !modalElement || !tableBody || !loadingOverlay) {
@@ -2104,6 +2119,9 @@
             }
             modalElement.inert = isSearching;
             if (isSearching) {
+                if (loadingMessage) {
+                    loadingMessage.textContent = "Buscando coincidencias, por favor espera…";
+                }
                 loadingOverlay.focus();
                 setInfo("Buscando coincidencias, por favor espera…", false);
             } else if (previousFocus && typeof previousFocus.focus === "function") {
@@ -2136,6 +2154,51 @@
             return td;
         }
 
+        async function seleccionarCliente(idCte) {
+            const idCliente = idCte == null ? "" : String(idCte).trim();
+            if (!idCliente) {
+                setInfo("El cliente seleccionado no tiene Id. Interna.", true);
+                return;
+            }
+
+            const csrfConfig = window.__SESSION_FLOW_CONFIG;
+            if (!csrfConfig || !csrfConfig.csrfToken || !csrfConfig.csrfHeader) {
+                setInfo("No fue posible validar la selección del cliente.", true);
+                return;
+            }
+
+            setSearching(true);
+            if (loadingMessage) {
+                loadingMessage.textContent = "Abriendo el alta de cuenta para el cliente seleccionado…";
+            }
+
+            try {
+                const formData = new URLSearchParams();
+                formData.set("idCte", idCliente);
+                const response = await fetch("/onboarding/5/seleccionar", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                        "Accept": "application/json",
+                        [csrfConfig.csrfHeader]: csrfConfig.csrfToken
+                    },
+                    body: formData.toString()
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.message || "No fue posible seleccionar al cliente.");
+                }
+
+                window.location.assign(data.redirectUrl);
+            } catch (error) {
+                setSearching(false);
+                setInfo(
+                    error instanceof Error ? error.message : "No fue posible seleccionar al cliente.",
+                    true
+                );
+            }
+        }
+
         function renderRows(clientes) {
             clearRows();
             clientes.forEach(function (cliente) {
@@ -2158,6 +2221,16 @@
                 tr.appendChild(createCell(cliente.rfc));
                 tr.appendChild(createCell(cliente.municipio));
                 tr.appendChild(createCell(cliente.fechaAlta));
+                const selectCell = document.createElement("td");
+                const selectButton = document.createElement("button");
+                selectButton.type = "button";
+                selectButton.className = "btn btn-sm btn-brand";
+                selectButton.textContent = "Seleccionar";
+                selectButton.addEventListener("click", function () {
+                    seleccionarCliente(cliente.idCte);
+                });
+                selectCell.appendChild(selectButton);
+                tr.appendChild(selectCell);
                 tableBody.appendChild(tr);
             });
         }
@@ -2853,6 +2926,8 @@
         const curpInput = document.getElementById("accountCurpInput");
         const fechaInput = document.getElementById("accountFechaInput");
         const message = document.getElementById("accountClientLookupMessage");
+        const messageText = document.getElementById("accountClientLookupMessageText");
+        const messageIcon = document.getElementById("accountClientLookupMessageIcon");
         const overlay = document.getElementById("coincidenciasLoadingOverlay");
         const onboardingShell = document.querySelector(".onboarding-shell");
         const maxLookupAttempts = 5;
@@ -2867,9 +2942,18 @@
             if (!message) {
                 return;
             }
-            message.textContent = text;
-            message.classList.toggle("text-danger", isError);
-            message.classList.toggle("text-muted", !isError);
+            if (messageText) {
+                messageText.textContent = text;
+            } else {
+                message.textContent = text;
+            }
+            message.hidden = !text;
+            message.classList.toggle("account-feedback--error", !!text && isError);
+            message.classList.toggle("account-feedback--success", !!text && !isError);
+            if (messageIcon) {
+                messageIcon.classList.toggle("bi-exclamation-circle-fill", isError);
+                messageIcon.classList.toggle("bi-check-circle-fill", !isError);
+            }
         }
 
         function setLoading(isLoading) {
