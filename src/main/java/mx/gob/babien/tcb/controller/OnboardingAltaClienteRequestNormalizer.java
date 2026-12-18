@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashSet;
 import java.util.Set;
 import mx.gob.babien.tcb.dto.request.AltaClienteRequestDto;
+import mx.gob.babien.tcb.util.FormTextNormalizer;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -13,6 +14,7 @@ public class OnboardingAltaClienteRequestNormalizer {
     private static final String YES_VALUE = "S";
 
     public void normalize(AltaClienteRequestDto request, HttpServletRequest httpRequest) {
+        FormTextNormalizer.sanitizeStringFields(request);
         Set<String> fuentesIngreso = resolveMultiValues(httpRequest, "fuenteIngresos");
         Set<String> usosCuenta = resolveMultiValues(httpRequest, "usoCuenta");
         request.setFteingrSueldos(fuentesIngreso.contains("sueldos") ? YES_VALUE : BLANK_VALUE);
