@@ -2,6 +2,8 @@ package mx.gob.babien.tcb.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -26,11 +28,17 @@ public class AltaClienteRequestDto {
     private String genero;
     @JsonProperty("NOMBRE")
     @NotBlank(message = "El campo NOMBRE es obligatorio.")
+    @Size(max = 30, message = "El nombre no debe exceder 30 caracteres.")
+    @Pattern(regexp = "^[A-Za-z ]*$", message = "El nombre solo puede contener letras y espacios, sin acentos ni caracteres especiales.")
     private String nombre;
     @JsonProperty("PRIM-APE")
     @NotBlank(message = "El campo PRIM-APE es obligatorio.")
+    @Size(max = 30, message = "El apellido paterno no debe exceder 30 caracteres.")
+    @Pattern(regexp = "^[A-Za-z ]*$", message = "El apellido paterno solo puede contener letras y espacios, sin acentos ni caracteres especiales.")
     private String primApe;
     @JsonProperty("SEGU-APE")
+    @Size(max = 30, message = "El apellido materno no debe exceder 30 caracteres.")
+    @Pattern(regexp = "^[A-Za-z ]*$", message = "El apellido materno solo puede contener letras y espacios, sin acentos ni caracteres especiales.")
     private String seguApe;
     @JsonProperty("REG-FISC")
     private String regFisc;

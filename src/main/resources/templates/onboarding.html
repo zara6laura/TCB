@@ -416,15 +416,15 @@
                                 </div>
                                 <div class="col-md-2">
                                     <label class="form-label  fw-bold" for="nombre"> <span class="text-danger">*</span> Nombre:</label>
-                                    <input type="text" id="nombre" class="form-control" th:field="*{nombre}" maxlength="30" autocomplete="off" placeholder="Ingresa el nombre">
+                                    <input type="text" id="nombre" class="form-control" th:field="*{nombre}" maxlength="30" data-letters-only pattern="[A-Za-z ]*" title="Solo se permiten letras y espacios, sin acentos ni caracteres especiales." autocomplete="off" placeholder="Ingresa el nombre">
                                 </div>
                                 <div class="col-md-3">
                                     <label class="form-label  fw-bold" for="primApe"><span class="text-danger">*</span>Apellido paterno:</label>
-                                    <input type="text" id="primApe" class="form-control" th:field="*{primApe}" maxlength="30" autocomplete="off" placeholder="Ingresa el apellido paterno">
+                                    <input type="text" id="primApe" class="form-control" th:field="*{primApe}" maxlength="30" data-letters-only pattern="[A-Za-z ]*" title="Solo se permiten letras y espacios, sin acentos ni caracteres especiales." autocomplete="off" placeholder="Ingresa el apellido paterno">
                                 </div>
                                 <div class="col-md-3">
                                     <label class="form-label  fw-bold" for="seguApe">Apellido materno:</label>
-                                    <input type="text" id="seguApe" class="form-control" th:field="*{seguApe}" maxlength="30" autocomplete="off" placeholder="Ingresa el apellido materno">
+                                    <input type="text" id="seguApe" class="form-control" th:field="*{seguApe}" maxlength="30" data-letters-only pattern="[A-Za-z ]*" title="Solo se permiten letras y espacios, sin acentos ni caracteres especiales." autocomplete="off" placeholder="Ingresa el apellido materno">
                                 </div>
                                 <div class="col-1 pt-4 d-flex justify-content-end align-items-center ">
                                     <button id="buscarCoincidenciasBtn" class="btn btn-outline-dark btn-sm" type="button">
