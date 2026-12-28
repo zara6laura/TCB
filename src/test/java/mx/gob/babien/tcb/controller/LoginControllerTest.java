@@ -3,16 +3,23 @@ package mx.gob.babien.tcb.controller;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import java.util.List;
+import org.hamcrest.Matchers;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import mx.gob.babien.tcb.config.SecurityConfig;
 import mx.gob.babien.tcb.dto.login.LoginDatosDssDto;
 import mx.gob.babien.tcb.dto.login.LoginPerfilDto;
@@ -26,6 +33,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.DefaultCsrfToken;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(LoginController.class)
@@ -40,11 +49,48 @@ class LoginControllerTest {
     @Autowired
     private LoginCredentialVault credentialVault;
 
+    @Autowired
+    private CookieCsrfTokenRepository csrfTokenRepository;
+
+    @Test
+    void shouldSetHttpOnlyOnCsrfCookie() {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        DefaultCsrfToken csrfToken = new DefaultCsrfToken("X-XSRF-TOKEN", "_csrf", "token");
+
+        csrfTokenRepository.saveToken(csrfToken, new MockHttpServletRequest(), response);
+
+        assertNotNull(response.getCookie("XSRF-TOKEN"));
+        assertTrue(response.getCookie("XSRF-TOKEN").isHttpOnly());
+        assertEquals("Lax", response.getCookie("XSRF-TOKEN").getAttribute("SameSite"));
+    }
+
     @Test
     void shouldRenderLoginView() throws Exception {
         mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
+                .andExpect(header().string(
+                        "Content-Security-Policy",
+                        Matchers.containsString("base-uri 'none';")
+                ))
                 .andExpect(view().name("login"));
+    }
+
+    @Test
+    void shouldSetCspHeaderOnUnauthorizedPage() throws Exception {
+        mockMvc.perform(get("/usuario"))
+                .andExpect(header().string(
+                        "Content-Security-Policy",
+                        Matchers.containsString("base-uri 'none';")
+                ));
+    }
+
+    @Test
+    void shouldSetCspHeaderOnStaticResourceRequests() throws Exception {
+        mockMvc.perform(get("/favicon.ico"))
+                .andExpect(header().string(
+                        "Content-Security-Policy",
+                        Matchers.containsString("base-uri 'none';")
+                ));
     }
 
     @Test

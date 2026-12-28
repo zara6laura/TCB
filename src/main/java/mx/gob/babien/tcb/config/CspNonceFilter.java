@@ -7,10 +7,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.security.SecureRandom;
 import java.util.Base64;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-@Component
 public class CspNonceFilter extends OncePerRequestFilter {
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -26,18 +24,6 @@ public class CspNonceFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        return !(
-                path.startsWith("/login")
-                        || path.startsWith("/usuario")
-                        || path.startsWith("/onboarding")
-                        || path.startsWith("/logout")
-                        || path.startsWith("/session/keepalive")
-        );
-    }
-
     private String generateNonce() {
         byte[] bytes = new byte[16];
         RANDOM.nextBytes(bytes);
@@ -46,6 +32,7 @@ public class CspNonceFilter extends OncePerRequestFilter {
 
     private String buildPolicy(String nonce) {
         return "default-src 'self'; "
+                + "base-uri 'none'; "
                 + "script-src 'self' 'nonce-" + nonce + "'; "
                 + "style-src 'self' 'nonce-" + nonce + "' https://cdn.jsdelivr.net; "
                 + "img-src 'self' data:; "
