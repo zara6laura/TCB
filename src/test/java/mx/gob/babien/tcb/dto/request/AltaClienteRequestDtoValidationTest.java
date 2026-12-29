@@ -29,4 +29,13 @@ class AltaClienteRequestDtoValidationTest {
             assertThat(validator.validateValue(AltaClienteRequestDto.class, "seguApe", "Muñoz.")).isNotEmpty();
         }
     }
+
+    @Test
+    void shouldRejectIdentificationNumbersLongerThanThirtyCharacters() {
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            Validator validator = factory.getValidator();
+
+            assertThat(validator.validateValue(AltaClienteRequestDto.class, "numId", "A".repeat(31))).isNotEmpty();
+        }
+    }
 }

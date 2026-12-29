@@ -29,15 +29,20 @@
 </head>
 <body>
 <th:block th:fragment="sidebar">
-    <aside class="col-12 col-lg-2 onboarding-sidebar">
+    <dialog id="onboardingSidebar" class="onboarding-sidebar" aria-labelledby="sidebarTitle" open>
         <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body p-3">
-                <small class="text-muted fw-semibold d-block mb-2">INCORPORACIÓN TCB</small>
-                <nav class="nav flex-column sidebar-nav">
+                <div class="sidebar-heading">
+                    <small id="sidebarTitle" class="text-muted fw-semibold">INCORPORACIÓN TCB</small>
+                    <button id="sidebarCloseButton" class="sidebar-close-button" type="button"
+                            aria-label="Cerrar menú de navegación">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <nav class="nav flex-column sidebar-nav" aria-label="Navegación principal">
                     <a class="nav-link d-flex align-items-center"
                        th:href="@{/onboarding/1}"
-                       id="incorporacionToggle"
-                       aria-expanded="true">
+                       id="incorporacionToggle">
                         <span><i class="bi bi-ui-checks-grid me-2"></i>Alta de Persona</span>
                     </a>
                     <a class="nav-link"
@@ -58,6 +63,74 @@
                 <script th:nonce="${cspNonce}">
                     (function () {
                         const sidebarLogoutButton = document.getElementById("sidebarLogoutButton");
+                        const sidebar = document.getElementById("onboardingSidebar");
+                        const closeButton = document.getElementById("sidebarCloseButton");
+
+                        function initSidebarMenu() {
+                            const menuButton = document.getElementById("sidebarMenuButton");
+                            const main = document.querySelector(".onboarding-main");
+                            if (!sidebar || !closeButton || !menuButton || !main) {
+                                return;
+                            }
+                            const desktop = window.matchMedia("(min-width: 992px)");
+
+                            function updateLayout() {
+                                menuButton.setAttribute("aria-expanded", String(sidebar.open));
+                                main.classList.toggle("col-lg-10", desktop.matches && sidebar.open);
+                                sidebar.classList.toggle("sidebar-modal", !desktop.matches && sidebar.open);
+                            }
+
+                            function closeSidebar() {
+                                sidebar.close();
+                                updateLayout();
+                                menuButton.focus();
+                            }
+
+                            menuButton.addEventListener("click", function () {
+                                if (sidebar.open) {
+                                    closeSidebar();
+                                    return;
+                                }
+                                if (desktop.matches) {
+                                    sidebar.show();
+                                } else {
+                                    sidebar.classList.add("sidebar-modal");
+                                    sidebar.showModal();
+                                }
+                                updateLayout();
+                            });
+                            closeButton.addEventListener("click", closeSidebar);
+                            sidebar.addEventListener("click", function (event) {
+                                if (!desktop.matches && event.target === sidebar) {
+                                    closeSidebar();
+                                }
+                            });
+                            sidebar.addEventListener("cancel", function (event) {
+                                event.preventDefault();
+                                closeSidebar();
+                            });
+                            sidebar.addEventListener("close", function () {
+                                if (!sidebar.open) {
+                                    updateLayout();
+                                }
+                            });
+                            function syncViewport() {
+                                if (sidebar.open) {
+                                    sidebar.close();
+                                }
+                                sidebar.classList.remove("sidebar-modal");
+                                if (desktop.matches) {
+                                    sidebar.show();
+                                }
+                                updateLayout();
+                            }
+                            desktop.addEventListener("change", syncViewport);
+                            if (!desktop.matches) {
+                                sidebar.close();
+                            }
+                            updateLayout();
+                        }
+
                         if (sidebarLogoutButton) {
                             sidebarLogoutButton.addEventListener("click", function () {
                                 window.location.href = "/logout";
@@ -88,19 +161,25 @@
 
                         if (document.readyState === "loading") {
                             document.addEventListener("DOMContentLoaded", syncSidebarActive);
+                            document.addEventListener("DOMContentLoaded", initSidebarMenu);
                         } else {
                             syncSidebarActive();
+                            initSidebarMenu();
                         }
                     })();
                 </script>
             </div>
         </div>
-    </aside>
+    </dialog>
 </th:block>
 
 <th:block th:fragment="topbar">
     <header class="card border-0 shadow-sm rounded-4 mb-3 mb-lg-4 topbar-header">
         <div class="card-body d-flex flex-wrap align-items-center gap-3 py-3">
+            <button id="sidebarMenuButton" class="sidebar-menu-button" type="button"
+                    aria-label="Alternar menú de navegación" aria-controls="onboardingSidebar" aria-expanded="true">
+                <span aria-hidden="true">&#9776;</span>
+            </button>
             <img th:src="@{/img/Logo_Banco_del_Bienestar2025.png}" class="topbar-logo" alt="Banco del Bienestar">
             <div class="topbar-actions ms-auto d-flex align-items-center gap-2">
                 <i class="bi bi-bell"></i>

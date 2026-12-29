@@ -469,12 +469,15 @@
                                                         <select id="tpoId" class="form-select" th:field="*{tpoId}">
                                                             <option value="">Selecciona tipo de identificación</option>
                                                         </select>
+                                                        <br>
                                                     </div>
                                                 </div>
                                             </div>
                                             <div class="col-md-4"><span class="text-danger">*</span>
                                                 <label class="form-label  fw-bold" for="numId">Id:</label>
-                                                <input type="number" id="numId" class="form-control" th:field="*{numId}" maxlength="14" autocomplete="off" placeholder="Ingresa el número de identificación"></div>
+                                                <input type="text" id="numId" class="form-control" th:field="*{numId}" maxlength="30" inputmode="text" aria-describedby="numIdLimitHelp" autocomplete="off" placeholder="Ingresa el número de identificación">
+                                                <div id="numIdLimitHelp" class="form-text">Selecciona el tipo de identificación para ver el límite de caracteres.</div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -1063,13 +1066,13 @@
                                                 </div>
 
                                                 <div class="account-activation-field account-field-branch">
-                                                    <label class="form-label fw-bold mb-1">Número de sucursal:</label>
-                                                    <input id="accountBranchNumberInput" name="numSucursal" class="form-control form-control-sm" type="text" maxlength="4" inputmode="numeric" placeholder="Ingresa el número de sucursal">
+                                                    <label class="form-label fw-bold mb-1" for="accountBranchNumberInput">Número de sucursal:</label>
+                                                    <input id="accountBranchNumberInput" name="numSucursal" class="form-control form-control-sm" type="text" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="Ingresa el número de sucursal">
                                                 </div>
 
                                                 <div class="account-activation-field account-field-agreement">
-                                                    <label class="form-label fw-bold mb-1">Número de Acuerdo:</label>
-                                                    <input id="accountNumAcInput" class="form-control form-control-sm" type="text" placeholder="Ingresa el número de acuerdo">
+                                                    <label class="form-label fw-bold mb-1" for="accountNumAcInput">Número de Acuerdo:</label>
+                                                    <input id="accountNumAcInput" class="form-control form-control-sm" type="text" autocomplete="off" placeholder="Ingresa el número de acuerdo" readonly>
                                                 </div>
 
                                                 <div class="account-activation-field account-field-date">
@@ -1715,6 +1718,58 @@
 </script>
 <script th:nonce="${cspNonce}">
     (function () {
+        const identificationMaxLengths = Object.freeze({
+            "CREDENCIAL INE": 18,
+            "PASAPORTE": 20,
+            "CARTILLA DEL SERVICIO NACIONAL MILITAR": 20,
+            "MENOR DE 18": 20,
+            "CARTA DE IDENTIDAD MUNICIPAL": 30,
+            "FORMA MIGRATORIA": 30,
+            "CONSULAR": 30,
+            "CONSTANCIA DE REPATRIACION": 30,
+            "CREDENCIAL DEL IMSS": 20,
+            "CREDENCIAL DEL ISSSTE": 20,
+            "INAPAM": 20,
+            "CARTA DE IDENTIDAD ESTATAL": 30,
+            "CARTA DE IDENTIDAD FEDERAL": 30
+        });
+        const identificationType = document.getElementById("tpoId");
+        const identificationNumber = document.getElementById("numId");
+        const identificationLimitHelp = document.getElementById("numIdLimitHelp");
+
+        function normalizeDescription(description) {
+            return description
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .trim()
+                .replace(/\s+/g, " ")
+                .toUpperCase();
+        }
+
+        function updateIdentificationLimit() {
+            if (!identificationType || !identificationNumber) {
+                return;
+            }
+            const selectedOption = identificationType.selectedOptions[0];
+            const normalizedDescription = selectedOption
+                ? normalizeDescription(selectedOption.textContent || "")
+                : "";
+            const maxLength = identificationMaxLengths[normalizedDescription] || 30;
+
+            identificationNumber.maxLength = maxLength;
+            identificationNumber.value = identificationNumber.value.slice(0, maxLength);
+            if (identificationLimitHelp) {
+                identificationLimitHelp.textContent = identificationType.value
+                    ? "Máximo " + maxLength + " caracteres para este tipo de identificación."
+                    : "Selecciona el tipo de identificación. Límite máximo: " + maxLength + " caracteres.";
+            }
+        }
+
+        if (identificationType && identificationNumber) {
+            identificationType.addEventListener("change", updateIdentificationLimit);
+            updateIdentificationLimit();
+        }
+
         function cargarCatalogo(selectId, codTblRef, codAplccnSubapl, placeholder, errorLabel) {
             const select = document.getElementById(selectId);
             if (!select) {
@@ -1760,6 +1815,9 @@
 
                     if (selectedValue) {
                         select.value = selectedValue;
+                    }
+                    if (selectId === "tpoId") {
+                        select.dispatchEvent(new Event("change"));
                     }
                 })
                 .catch(function (error) {
@@ -2015,6 +2073,9 @@
                     codPaisNacto.value = "NE";
                 }
                 setGenero(data.genero);
+                if (codEdoNac) {
+                    codEdoNac.dispatchEvent(new Event("change", { bubbles: true }));
+                }
                 return;
             }
 
@@ -2061,21 +2122,33 @@
                 paisNactoDesc.value = nombrePais;
             }
             setGenero(data.genero);
+            if (codEdoNac) {
+                codEdoNac.dispatchEvent(new Event("change", { bubbles: true }));
+            }
         }
 
-        curpInput.addEventListener("change", function () {
+        function requestCurpData() {
+            const requestedCurp = curpInput.value.trim().toUpperCase();
             loadCurpData().catch(function (error) {
                 console.error("Error al consultar CURP:", error);
+                if (curpInput.value.trim().toUpperCase() === requestedCurp) {
+                    setError("No fue posible consultar los datos de nacimiento. Inténtalo nuevamente.");
+                }
             });
+        }
+
+        curpInput.addEventListener("change", requestCurpData);
+        curpInput.addEventListener("onboarding:restored", function () {
+            if (curpInput.value.trim().length === 18) {
+                requestCurpData();
+            }
         });
 
         curpInput.addEventListener("input", function () {
             if (curpInput.value.trim().length < 18) {
                 return;
             }
-            loadCurpData().catch(function (error) {
-                console.error("Error al consultar CURP:", error);
-            });
+            requestCurpData();
         });
     })();
 </script>
@@ -2901,6 +2974,10 @@
 
         restoreVisibleFields();
         saveAllVisibleFields();
+        const restoredCurp = document.getElementById("curp");
+        if (restoredCurp) {
+            restoredCurp.dispatchEvent(new Event("onboarding:restored"));
+        }
         setTimeout(function () {
             const select = document.getElementById("fuenteIngresos");
             if (select) {

@@ -20,6 +20,7 @@ public class AltaClienteRequestDto {
     private String tpoId;
     @JsonProperty("NUM-ID")
     @NotBlank(message = "El campo NUM-ID es obligatorio.")
+    @Size(max = 30, message = "El número de identificación no debe exceder 30 caracteres.")
     private String numId;
     @JsonProperty("NUM-SUC")
     @NotBlank(message = "El campo NUM-SUC es obligatorio.")

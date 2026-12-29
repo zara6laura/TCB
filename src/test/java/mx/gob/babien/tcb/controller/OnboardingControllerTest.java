@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.hamcrest.Matchers.matchesPattern;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -106,6 +107,40 @@ class OnboardingControllerTest {
                 .andExpect(model().attribute("fechaNacimientoCurp", ""))
                 .andExpect(model().attribute("entidadFederativaCurp", ""))
                 .andExpect(model().attribute("paisCurp", ""));
+    }
+
+    @Test
+    void shouldDisableAutocompleteOnAccountNumberFields() throws Exception {
+        String branchInput = "(?s).*<input\\b(?=[^>]*\\bid=\"accountBranchNumberInput\")"
+                + "(?=[^>]*\\bautocomplete=\"off\")[^>]*>.*";
+        String agreementInput = "(?s).*<input\\b(?=[^>]*\\bid=\"accountNumAcInput\")"
+                + "(?=[^>]*\\bautocomplete=\"off\")[^>]*>.*";
+
+        for (String url : List.of("/onboarding/5", "/onboarding/apertura-cuenta/detalle")) {
+            mockMvc.perform(get(url))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(matchesPattern(branchInput)))
+                    .andExpect(content().string(matchesPattern(agreementInput)));
+        }
+    }
+
+    @Test
+    void shouldRenderHamburgerMenuOnBothAccountPages() throws Exception {
+        for (String url : List.of("/onboarding/1", "/onboarding/apertura-cuenta/detalle")) {
+            mockMvc.perform(get(url))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(matchesPattern(
+                            "(?s).*<button\\b(?=[^>]*\\bid=\"sidebarMenuButton\")"
+                                    + "(?=[^>]*\\baria-controls=\"onboardingSidebar\")"
+                                    + "(?=[^>]*\\baria-expanded=\"true\")[^>]*>.*")))
+                    .andExpect(content().string(matchesPattern(
+                            "(?s).*<dialog\\b(?=[^>]*\\bid=\"onboardingSidebar\")"
+                                    + "(?=[^>]*\\bopen(?:\\s|=|>))[^>]*>.*")))
+                    .andExpect(content().string(matchesPattern(
+                            "(?s).*<button\\b(?=[^>]*\\bid=\"sidebarCloseButton\")[^>]*>.*")))
+                    .andExpect(content().string(matchesPattern(
+                            "(?s).*<button\\b(?=[^>]*\\bid=\"sidebarLogoutButton\")[^>]*>.*")));
+        }
     }
 
     @Test

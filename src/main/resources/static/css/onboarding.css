@@ -28,6 +28,71 @@ html {
     color: #1e6a5c !important;
 }
 
+.onboarding-grid > .onboarding-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(320px, 90vw);
+    max-width: 90vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 1rem;
+    border: 0;
+    background: transparent;
+}
+
+.onboarding-sidebar::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.sidebar-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.sidebar-menu-button,
+.sidebar-close-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    cursor: pointer;
+}
+
+.sidebar-menu-button {
+    color: #fff;
+    font-size: 2rem;
+}
+
+.sidebar-close-button {
+    color: var(--brand-primary);
+    font-size: 2rem;
+}
+
+.sidebar-menu-button:hover,
+.sidebar-menu-button:focus-visible {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.sidebar-close-button:hover,
+.sidebar-close-button:focus-visible {
+    background: #eaf5f1;
+}
+
+.sidebar-menu-button:focus-visible,
+.sidebar-close-button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
 
 .sidebar-nav .nav-link {
     border-radius: 10px;
@@ -1154,6 +1219,17 @@ body.account-open-scope.has-fixed-actions .onboarding-main {
 }
 
 @media (min-width: 992px) {
+    .onboarding-grid > .onboarding-sidebar[open] {
+        position: static;
+        width: 16.66666667%;
+        max-width: 16.66666667%;
+        height: 100%;
+        max-height: none;
+        margin: var(--bs-gutter-y) 0 0;
+        padding: 0 calc(var(--bs-gutter-x) * 0.5);
+        flex: 0 0 auto;
+    }
+
     .onboarding-layout {
         overflow: hidden;
     }
@@ -1193,6 +1269,10 @@ body.account-open-scope.has-fixed-actions .onboarding-main {
 }
 
 @media (max-width: 991.98px) {
+    .onboarding-sidebar[open]:not(.sidebar-modal) {
+        display: none;
+    }
+
     .stepper {
         gap: 0.75rem;
     }
